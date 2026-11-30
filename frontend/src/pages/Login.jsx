@@ -1,0 +1,105 @@
+import { useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff, LoaderCircle } from 'lucide-react'
+import toast from 'react-hot-toast'
+import { rutaInicio, useAuth } from '../context/AuthContext'
+import PanelMarca from '../components/PanelMarca'
+import Logo from '../components/Logo'
+import { mensajeError } from '../utils/errores'
+
+export default function Login() {
+  const { login, autenticado, rol } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [form, setForm] = useState({ correo: '', password: '' })
+  const [verPassword, setVerPassword] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+
+  if (autenticado) return <Navigate to={rutaInicio(rol)} replace />
+
+  const cambiar = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  const enviar = async (e) => {
+    e.preventDefault()
+    setError('')
+    setEnviando(true)
+    try {
+      const sesion = await login(form.correo.trim(), form.password)
+      toast.success(`Hola, ${sesion.nombre.split(' ')[0]}`)
+      // Redirección según el rol (o a la página que intentaba abrir)
+      const desde = location.state?.desde
+      const destino =
+        desde && (sesion.rol === 'MUNICIPIO') === desde.startsWith('/panel') ? desde : rutaInicio(sesion.rol)
+      navigate(destino, { replace: true })
+    } catch (err) {
+      setError(mensajeError(err, 'No se pudo iniciar sesión'))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <div className="grid min-h-full lg:grid-cols-2">
+      <PanelMarca />
+      <div className="flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-sm">
+          <Logo className="mb-10 lg:hidden" />
+          <h1 className="text-2xl font-bold">Inicia sesión</h1>
+          <p className="mt-1 text-sm text-madera">Entra para ver el mapa de reportes de Cuernavaca.</p>
+
+          <form onSubmit={enviar} className="mt-8 space-y-4" noValidate>
+            <div>
+              <label htmlFor="correo" className="etiqueta">Correo</label>
+              <input id="correo" name="correo" type="email" autoComplete="email" className="campo" value={form.correo} onChange={cambiar} required />
+            </div>
+            <div>
+              <label htmlFor="password" className="etiqueta">Contraseña</label>
+              <div className="relative">
+                <input
+                  id="password"
+                  name="password"
+                  type={verPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  className="campo pr-10"
+                  value={form.password}
+                  onChange={cambiar}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setVerPassword((v) => !v)}
+                  className="absolute inset-y-0 right-0 px-3 text-madera"
+                  aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                >
+                  {verPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+            </div>
+
+            {error && <p className="rounded-lg bg-rojo/10 px-3 py-2 text-sm text-rojo-oscuro" role="alert">{error}</p>}
+
+            <button type="submit" className="btn-primario w-full" disabled={enviando || !form.correo || !form.password}>
+              {enviando && <LoaderCircle size={16} className="animate-spin" />}
+              Iniciar sesión
+            </button>
+          </form>
+
+          <p className="mt-6 text-sm text-madera">
+            ¿No tienes cuenta?{' '}
+            <Link to="/registro" className="font-semibold text-azul hover:underline">Regístrate como vecino</Link>
+          </p>
+
+          <details className="mt-10 rounded-lg border border-arena/70 px-4 py-3 text-xs text-madera">
+            <summary className="cursor-pointer font-medium text-tinta">Cuentas de prueba</summary>
+            <ul className="mt-2 space-y-1">
+              <li>Municipio: municipio@reportaya.com / Municipio123</li>
+              <li>Ciudadana: ana@correo.com / Ciudadano123</li>
+              <li>Ciudadano: carlos@correo.com / Ciudadano123</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </div>
+  )
+}
