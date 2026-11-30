@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+/* Paleta de ReportaYa */
+@theme {
+  --font-sans: "Public Sans Variable", system-ui, sans-serif;
+
+  --color-tinta: #161925;      /* texto principal, navbar */
+  --color-azul: #20438E;       /* acción principal, fugas de agua */
+  --color-azul-claro: #6F99D7; /* foco, acentos suaves */
+  --color-rojo: #C52E36;       /* baches, errores */
+  --color-rojo-oscuro: #7A0D1B;
+  --color-vino: #480C14;
+  --color-arena: #DAC4A5;      /* bordes cálidos, separadores */
+  --color-madera: #856D4C;     /* texto secundario */
+  --color-fondo: #F6F3EE;      /* fondo general */
+  --color-ambar: #D99A16;      /* luminarias */
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-fondo text-tinta antialiased;
+    font-feature-settings: "tnum" 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-azul-claro);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Componentes reutilizables */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold
+    transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primario {
+  @apply btn bg-azul text-white hover:bg-tinta;
+}
+@utility btn-oscuro {
+  @apply btn bg-tinta text-white hover:bg-azul;
+}
+@utility btn-peligro {
+  @apply btn bg-rojo text-white hover:bg-rojo-oscuro;
+}
+@utility btn-secundario {
+  @apply btn border border-arena bg-white text-tinta hover:border-madera;
+}
+@utility btn-fantasma {
+  @apply btn text-madera hover:bg-arena/30 hover:text-tinta;
+}
+@utility campo {
+  @apply w-full rounded-lg border border-arena bg-white px-3 py-2.5 text-sm text-tinta
+    placeholder:text-madera/60 focus:border-azul focus:ring-2 focus:ring-azul-claro/40 focus:outline-none;
+}
+@utility etiqueta {
+  @apply mb-1.5 block text-sm font-medium text-tinta;
+}
+@utility panel {
+  @apply rounded-xl border border-arena/70 bg-white;
+}
+@utility numero {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Leaflet ===== */
+.leaflet-container {
+  font-family: inherit;
+  background: #e9e4dc;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(22 25 37 / 0.18);
+  padding: 0;
+}
+.leaflet-popup-content {
+  margin: 0;
+  width: 272px !important;
+}
+.leaflet-popup-tip {
+  box-shadow: none;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  top: 8px;
+  right: 8px;
+  color: #856d4c;
+}
+
+/* Pin con forma de señal (ver utils/pines.js) */
+.pin-ry {
+  background: none;
+  border: none;
+}
+.pin-ry .pin-cuerpo {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px 10px 10px 2px;
+  transform: rotate(-45deg);
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  box-shadow: 0 3px 8px rgb(22 25 37 / 0.35);
+}
+.pin-ry .pin-cuerpo svg {
+  transform: rotate(45deg);
+}
+.pin-ry.en-proceso .pin-cuerpo {
+  outline: 3px solid #161925;
+  outline-offset: 1px;
+}
+.pin-ry .pin-reloj {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #161925;
+  border: 2px solid #fff;
+  display: grid;
+  place-items: center;
+}
+.pin-ry.resuelto {
+  opacity: 0.5;
+  filter: grayscale(0.85);
+}
+.pin-ry.seleccion .pin-cuerpo {
+  animation: pin-latido 1.6s ease-in-out infinite;
+}
+@keyframes pin-latido {
+  0%,
+  100% {
+    box-shadow: 0 3px 8px rgb(22 25 37 / 0.35), 0 0 0 0 rgb(32 67 142 / 0.5);
+  }
+  50% {
+    box-shadow: 0 3px 8px rgb(22 25 37 / 0.35), 0 0 0 10px rgb(32 67 142 / 0);
+  }
+}
