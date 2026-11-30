@@ -1,0 +1,78 @@
+# ReportaYa - 3 contenedores en la red reportaya-net
+#
+#  reportaya-persistencia (alias reportaya-mysql)  mysql:8.0                ${MYSQL_PORT}:3306
+#  reportaya-servicios    (alias reportaya-back)   reportaya-backend:v1.0   ${BACK_PORT}:8080
+#  reportaya-cliente      (alias reportaya-front)  reportaya-frontend:v1.0  ${FRONT_PORT}:80
+#
+# Uso:  docker compose up -d --build
+
+name: reportaya
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: reportaya-persistencia
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASS}
+      MYSQL_DATABASE: ${DB_NAME}
+      TZ: America/Mexico_City
+    ports:
+      - "${MYSQL_PORT}:3306"
+    volumes:
+      - reportaya-datos:/var/lib/mysql
+    networks:
+      reportaya-net:
+        aliases:
+          - reportaya-mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: reportaya-backend:v1.0
+    container_name: reportaya-servicios
+    environment:
+      DB_HOST: reportaya-mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: root
+      DB_PASS: ${DB_PASS}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      TZ: America/Mexico_City
+    ports:
+      - "${BACK_PORT}:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      reportaya-net:
+        aliases:
+          - reportaya-back
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: reportaya-frontend:v1.0
+    container_name: reportaya-cliente
+    ports:
+      - "${FRONT_PORT}:80"
+    depends_on:
+      - backend
+    networks:
+      reportaya-net:
+        aliases:
+          - reportaya-front
+    restart: unless-stopped
+
+volumes:
+  reportaya-datos:
+
+networks:
+  reportaya-net:
+    name: reportaya-net
