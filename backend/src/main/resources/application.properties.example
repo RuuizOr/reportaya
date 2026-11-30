@@ -1,0 +1,29 @@
+spring.application.name=reportaya
+server.port=8080
+
+# ===== Base de datos =====
+db.host=localhost
+db.port=3306
+db.name=reportaya
+db.user=root
+db.pass=TU_PASSWORD
+
+spring.datasource.url=jdbc:mysql://${db.host}:${db.port}/${db.name}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Mexico_City
+spring.datasource.username=${db.user}
+spring.datasource.password=${db.pass}
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# ===== JPA =====
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+spring.jpa.open-in-view=false
+
+# ===== JWT (minimo 32 caracteres) =====
+app.jwt.secret=CAMBIA_ESTA_LLAVE_POR_UNA_DE_AL_MENOS_32_CARACTERES
+app.jwt.expiration-ms=86400000
+
+# ===== CORS (separar con comas) =====
+app.cors.origins=http://localhost:5173,http://127.0.0.1:5173
+
+# ===== Datos semilla =====
+app.seed.enabled=true
