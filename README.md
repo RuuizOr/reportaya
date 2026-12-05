@@ -6,9 +6,10 @@ Plataforma web para que los vecinos de Cuernavaca reporten fallas en la vía pú
 reportaya/
 ├── backend/             Spring Boot 3 + Java 17 + MySQL + JWT
 ├── frontend/            React + Vite + Tailwind + Leaflet
-├── docker-compose.yml   Levanta los 3 contenedores en la EC2
-├── .env                 Variables para Docker (puertos, contraseña de BD, llave JWT)
-└── .env.example         Copia de referencia del .env
+├── Jenkinsfile          Pipeline: down → build → up con docker compose
+├── docker-compose.yml   Backend y frontend (MySQL va aparte)
+├── .env                 Variables ENV_* para probar compose a mano (no se sube)
+└── .env.example         Plantilla de la credencial reportaya-env de Jenkins
 ```
 
 ## Cuentas de prueba
@@ -59,106 +60,53 @@ Abre `http://localhost:5173`. Vite reenvía todo lo que empieza con `/api` al ba
 
 ---
 
-## 2. Subir a tu instancia de AWS (EC2 con Docker)
+## 2. Despliegue en AWS con Jenkins
 
-En la EC2 quedan 3 contenedores dentro de la red `reportaya-net`:
+Mismo esquema que ors-pmng: Jenkins hace `down → borrar imágenes → build → up` con `docker compose`, y MySQL corre aparte en la red externa `reportaya-net`.
 
-| Contenedor               | Alias             | Imagen                    | Puertos (EC2:contenedor) |
-|--------------------------|-------------------|---------------------------|--------------------------|
-| `reportaya-persistencia` | `reportaya-mysql` | `mysql:8.0`               | `3307:3306`              |
-| `reportaya-servicios`    | `reportaya-back`  | `reportaya-backend:v1.0`  | `8090:8080`              |
-| `reportaya-cliente`      | `reportaya-front` | `reportaya-frontend:v1.0` | `80:80`                  |
+| Contenedor               | Alias             | Imagen                    | Puertos (EC2:contenedor) | Lo crea |
+|--------------------------|-------------------|---------------------------|--------------------------|---------|
+| `reportaya-persistencia` | `reportaya-mysql` | `mysql:8.0`               | `3307:3306`              | tú, una sola vez |
+| `reportaya-servicios`    | `reportaya-back`  | `reportaya-backend:v1.0`  | `8089:8080`              | Jenkins |
+| `reportaya-cliente`      | —                 | `reportaya-frontend:v1.0` | `5173:80`                | Jenkins |
 
-El frontend usa nginx, que sirve la página y reenvía `/api` al backend por la red interna. Por eso no tienes que poner la IP pública en ningún archivo y no hay problemas de CORS.
+El frontend usa nginx, que reenvía `/api` al backend por la red interna. Por eso no hay que poner la IP pública en ningún archivo.
 
-> Si algún puerto ya lo usa otra práctica, cámbialo en el `.env` (`FRONT_PORT`, `BACK_PORT`, `MYSQL_PORT`).
-
-### Paso 1. Comprimir el proyecto (PowerShell, dentro de esta carpeta)
-Sin `node_modules` ni `target`:
-```powershell
-tar -a -c -f reportaya.zip --exclude=node_modules --exclude=target --exclude=dist --exclude=.idea backend frontend docker-compose.yml .env
-```
-
-### Paso 2. Subirlo a CloudShell
-En CloudShell: **Actions → Upload file** → `reportaya.zip`.
-
-### Paso 3. Pasarlo a la EC2 y conectarte
-Cambia el DNS por el de tu instancia (cambia cada vez que la apagas y la prendes):
-```bash
-scp -i certs/ors-server-key.pem reportaya.zip ubuntu@ec2-TU-IP.compute-1.amazonaws.com:/home/ubuntu
-ssh -i certs/ors-server-key.pem ubuntu@ec2-TU-IP.compute-1.amazonaws.com
-```
-
-### Paso 4. Descomprimir
-```bash
-mkdir -p reportaya
-unzip -o reportaya.zip -d reportaya
-cd reportaya
-ls -a
-```
-Debes ver `backend`, `frontend`, `docker-compose.yml` y `.env`.
-
-### Paso 5. Levantar todo
-```bash
-docker compose version          # confirma que tienes compose
-docker compose up -d --build
-```
-La primera vez tarda varios minutos, porque descarga Maven, Node y las dependencias.
-
-### Paso 6. Verificar
-```bash
-docker ps
-docker logs -f reportaya-servicios
-```
-En los logs debe aparecer `Datos semilla listos` y `Started ReportaYaApplication`. Sal con `Ctrl + C`.
-
-### Paso 7. Abrir puertos en el Security Group
-EC2 → tu instancia → **Security → Security groups → Edit inbound rules** → reglas *Custom TCP*, origen `0.0.0.0/0`:
-- `80` (página)
-- `8090` (API, para probar con Postman)
-- `3307` (MySQL, solo si quieres entrar con Workbench)
-
-### Paso 8. Probar
-- Página: `http://TU_IP_PUBLICA/`
-- API: `http://TU_IP_PUBLICA:8090/api/auth/login` (POST con `{"correo":"ana@correo.com","password":"Ciudadano123"}`)
-- MySQL: `TU_IP_PUBLICA:3307`, usuario `root`, contraseña la del `.env`
-
-### Actualizar después de hacer cambios
-Sube el zip nuevo, descomprímelo encima y corre:
-```bash
-cd ~/reportaya
-docker compose up -d --build
-```
-Los datos de MySQL se conservan en el volumen `reportaya-datos`. Para empezar de cero: `docker compose down -v`.
-
-### Sin docker compose (comandos sueltos)
-Si `docker compose version` marca error, haz lo mismo a mano desde `~/reportaya`:
+### Paso 1. Red y MySQL (solo la primera vez, en la EC2)
 ```bash
 docker network create reportaya-net
 
 docker run -d --name reportaya-persistencia --network reportaya-net --network-alias reportaya-mysql \
   -p 3307:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=reportaya -e TZ=America/Mexico_City \
   -v reportaya-datos:/var/lib/mysql --restart unless-stopped mysql:8.0
-
-docker build -t reportaya-backend:v1.0 ./backend
-docker run -d --name reportaya-servicios --network reportaya-net --network-alias reportaya-back \
-  -p 8090:8080 -e DB_HOST=reportaya-mysql -e DB_PASS=root \
-  -e JWT_SECRET=reportaya-utez-2026-llave-jwt-larga-y-secreta-7f3k9q \
-  --restart unless-stopped reportaya-backend:v1.0
-
-docker build -t reportaya-frontend:v1.0 ./frontend
-docker run -d --name reportaya-cliente --network reportaya-net --network-alias reportaya-front \
-  -p 80:80 --restart unless-stopped reportaya-frontend:v1.0
 ```
-Si `reportaya-servicios` se cae porque MySQL todavía no estaba listo, espera unos 20 segundos y corre `docker start reportaya-servicios`.
+
+### Paso 2. Credencial con las variables en Jenkins
+1. Copia `.env.example`, cambia `ENV_JWT_SECRET` y la contraseña si quieres.
+2. En Jenkins: **Administrar Jenkins → Credentials → (global) → Add Credentials**.
+3. Tipo **Secret file**, sube el archivo, y en **ID** escribe `reportaya-env`.
+
+### Paso 3. Crear el pipeline
+1. **Nueva tarea → Pipeline** (por ejemplo `reportaya-test`).
+2. En **Pipeline** elige **Pipeline script from SCM → Git**, pega la URL del repo y agrega tus credenciales de GitHub (el repo es privado: usuario + *personal access token*).
+3. **Branch Specifier**: `*/test` (haz otra tarea con `*/prod` para producción).
+4. **Script Path**: `Jenkinsfile`.
+5. Guarda y da clic en **Construir ahora**.
+
+### Paso 4. Security Group
+Abre en la EC2 los puertos `5173` (página), `8089` (API) y `3307` (MySQL, solo si entrarás con Workbench).
+
+### Paso 5. Probar
+- Página: `http://TU_IP_PUBLICA:5173/`
+- API: `http://TU_IP_PUBLICA:8089/api/auth/login`
 
 ### Problemas comunes
 | Síntoma | Solución |
 |---|---|
-| `port is already allocated` | Cambia el puerto en `.env` o detén el contenedor que lo usa (`docker ps`). |
-| El build del backend se queda sin memoria (instancia de 1 GB) | Crea swap: `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile` y repite el build. |
-| La página carga pero no hay reportes | Revisa `docker logs reportaya-servicios`. |
-| "Usar mi ubicación" no funciona en la EC2 | Los navegadores solo comparten la ubicación en sitios con HTTPS o en `localhost`. Con `http://IP` hay que marcar el punto en el mapa. |
+| `network reportaya-net declared as external, but could not be found` | Te faltó el Paso 1. |
+| `port is already allocated` | Otro contenedor usa el puerto: cámbialo en `docker-compose.yml`. |
+| El build del backend se queda sin memoria | Crea swap: `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`. |
+| "Usar mi ubicación" no funciona en la EC2 | Los navegadores solo la permiten con HTTPS o en `localhost`. Marca el punto en el mapa. |
 
 ---
 
