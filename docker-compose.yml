@@ -1,78 +1,47 @@
-# ReportaYa - 3 contenedores en la red reportaya-net
+# ReportaYa - lo levanta Jenkins con:
+#   docker compose -p reportaya --env-file <archivo .env> up -d
 #
-#  reportaya-persistencia (alias reportaya-mysql)  mysql:8.0                ${MYSQL_PORT}:3306
-#  reportaya-servicios    (alias reportaya-back)   reportaya-backend:v1.0   ${BACK_PORT}:8080
-#  reportaya-cliente      (alias reportaya-front)  reportaya-frontend:v1.0  ${FRONT_PORT}:80
-#
-# Uso:  docker compose up -d --build
-
-name: reportaya
+# MySQL NO está aquí: corre aparte en el contenedor "reportaya-persistencia"
+# (alias reportaya-mysql) dentro de la red externa reportaya-net.
 
 services:
-  mysql:
-    image: mysql:8.0
-    container_name: reportaya-persistencia
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASS}
-      MYSQL_DATABASE: ${DB_NAME}
-      TZ: America/Mexico_City
-    ports:
-      - "${MYSQL_PORT}:3306"
-    volumes:
-      - reportaya-datos:/var/lib/mysql
-    networks:
-      reportaya-net:
-        aliases:
-          - reportaya-mysql
-    healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 30s
-    restart: unless-stopped
-
-  backend:
-    build: ./backend
+  reportaya-backend:
     image: reportaya-backend:v1.0
+    build:
+      context: ./backend
     container_name: reportaya-servicios
     environment:
-      DB_HOST: reportaya-mysql
-      DB_PORT: 3306
-      DB_NAME: ${DB_NAME}
-      DB_USER: root
-      DB_PASS: ${DB_PASS}
-      JWT_SECRET: ${JWT_SECRET}
-      CORS_ORIGINS: ${CORS_ORIGINS}
+      DC_SERVER_PORT: ${ENV_SERVER_PORT}
+      DC_DB_HOST: ${ENV_DB_HOST}
+      DC_DB_PORT: ${ENV_DB_PORT}
+      DC_DB_NAME: ${ENV_DB_NAME}
+      DC_DB_USER: ${ENV_DB_USER}
+      DC_DB_PASS: ${ENV_DB_PASS}
+      DC_JWT_SECRET: ${ENV_JWT_SECRET}
+      DC_CORS_ORIGINS: ${ENV_CORS_ORIGINS}
       TZ: America/Mexico_City
     ports:
-      - "${BACK_PORT}:8080"
-    depends_on:
-      mysql:
-        condition: service_healthy
+      - "8089:8080"
     networks:
       reportaya-net:
         aliases:
           - reportaya-back
     restart: unless-stopped
 
-  frontend:
-    build: ./frontend
+  reportaya-frontend:
     image: reportaya-frontend:v1.0
+    build:
+      context: ./frontend
     container_name: reportaya-cliente
     ports:
-      - "${FRONT_PORT}:80"
+      - "5173:80"
     depends_on:
-      - backend
+      - reportaya-backend
+    # Está en la red para que nginx reenvíe /api al backend
     networks:
-      reportaya-net:
-        aliases:
-          - reportaya-front
+      - reportaya-net
     restart: unless-stopped
-
-volumes:
-  reportaya-datos:
 
 networks:
   reportaya-net:
-    name: reportaya-net
+    external: true
