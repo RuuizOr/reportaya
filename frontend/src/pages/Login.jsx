@@ -27,7 +27,7 @@ export default function Login() {
     try {
       const sesion = await login(form.correo.trim(), form.password)
       toast.success(`Hola, ${sesion.nombre.split(' ')[0]}`)
-      // Redirección según el rol (o a la página que intentaba abrir)
+      // Redirección según el rol 
       const desde = location.state?.desde
       const destino =
         desde && (sesion.rol === 'MUNICIPIO') === desde.startsWith('/panel') ? desde : rutaInicio(sesion.rol)
