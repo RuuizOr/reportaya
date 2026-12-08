@@ -1,0 +1,82 @@
+pipeline {
+    agent any
+
+    options {
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
+    stages {
+        stage('Preparar') {
+            steps {
+                script {
+                    def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
+                    if (!(branch in ['test', 'prod'])) {
+                        error "La rama '${branch}' no se despliega: solo test y prod"
+                    }
+                    env.APP_ENV = branch
+                    env.COMPOSE_PROJECT_NAME = "reportaya-${branch}"
+                    env.ENV_CREDENTIAL = "reportaya-${branch}-env"
+                    env.VITE_BASE = branch == 'prod' ? '/reportaya/' : '/reportaya-test/'
+                }
+                echo "Desplegando ${env.APP_ENV} en ${env.VITE_BASE}"
+            }
+        }
+
+        stage('Construir imagenes') {
+            steps {
+                echo 'Generando nuevas imagenes...'
+                compose('build --pull')
+            }
+        }
+
+        stage('Levantar servicios') {
+            steps {
+                echo 'Generando contenedores...'
+                compose('up -d --remove-orphans')
+            }
+        }
+
+        stage('Verificar') {
+            steps {
+                sh '''
+                    for i in $(seq 1 40); do
+                        code=$(docker run --rm --network proxy-net curlimages/curl:latest \
+                            -s -o /dev/null -w '%{http_code}' "http://reportaya-cliente-${APP_ENV}/api/reportes/mios" || true)
+                        case "$code" in
+                            401|403) echo "Frontend y API responden ($code)"; exit 0 ;;
+                        esac
+                        echo "Esperando (${i}/40): ${code}"
+                        sleep 5
+                    done
+                    echo "ReportaYa no respondió después de 3 minutos"
+                    exit 1
+                '''
+            }
+        }
+
+        stage('Limpiar') {
+            steps {
+                echo 'Eliminando imagenes que quedaron sin usar...'
+                sh 'docker image prune -f'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "ReportaYa ${env.APP_ENV} desplegado"
+        }
+        failure {
+            echo 'Ocurrio un error en el despliegue. Registros del backend:'
+            sh 'docker logs --tail 80 "reportaya-servicios-${APP_ENV}" || true'
+        }
+    }
+}
+
+def compose(String args) {
+    withCredentials([file(credentialsId: env.ENV_CREDENTIAL, variable: 'ENV_FILE')]) {
+        sh "docker compose -f infra/docker-compose.yml --env-file \"\$ENV_FILE\" ${args}"
+    }
+}

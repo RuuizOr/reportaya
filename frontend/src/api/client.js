@@ -1,9 +1,11 @@
 import axios from 'axios'
 
-export const CLAVE_SESION = 'reportaya.sesion'
+const BASE = import.meta.env.BASE_URL
+
+export const CLAVE_SESION = BASE === '/' ? 'reportaya.sesion' : `reportaya.sesion:${BASE}`
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: import.meta.env.VITE_API_URL || `${BASE}api`,
   headers: { 'Content-Type': 'application/json' },
   timeout: 15000,
 })

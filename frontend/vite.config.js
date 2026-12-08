@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 // En desarrollo, las peticiones a /api se reenvían al backend en el puerto 8080.
 // En Docker, nginx hace lo mismo (ver nginx.conf).
 export default defineConfig({
+  base: process.env.VITE_BASE || '/',
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,

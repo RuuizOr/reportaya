@@ -6,10 +6,12 @@ Plataforma web para que los vecinos de Cuernavaca reporten fallas en la vía pú
 reportaya/
 ├── backend/             Spring Boot 3 + Java 17 + MySQL + JWT
 ├── frontend/            React + Vite + Tailwind + Leaflet
-├── Jenkinsfile          Pipeline: down → build → up con docker compose
-├── docker-compose.yml   Backend y frontend (MySQL va aparte)
-├── .env                 Variables ENV_* para probar compose a mano (no se sube)
-└── .env.example         Plantilla de la credencial reportaya-env de Jenkins
+├── infra/
+│   ├── Jenkinsfile          Pipeline de test y prod (deduce el ambiente por la rama)
+│   ├── docker-compose.yml   Backend y frontend; MySQL y el nginx con HTTPS son compartidos
+│   └── .env.example         Plantilla de las credenciales reportaya-test-env y reportaya-prod-env
+├── iniciar-local.bat    Levanta todo en tu compu (Windows)
+└── detener-local.bat    Lo apaga
 ```
 
 ## Cuentas de prueba
@@ -21,7 +23,7 @@ reportaya/
 | Ciudadano  | carlos@correo.com         | Ciudadano123   |
 | Vecinos    | vecino1@correo.com … vecino6@correo.com | Vecino123 |
 
-Los datos semilla (usuarios, 15 reportes, votos e historial) se cargan solos la primera vez que arranca el backend.
+La cuenta del municipio se crea sola al arrancar el backend. Los datos de prueba (ciudadanos, 15 reportes, votos e historial) solo se cargan si `ENV_SEED_ENABLED=true`: así está en local y en test; en prod va en `false`, para que quede limpio y solo con la cuenta del municipio.
 
 ---
 
@@ -60,53 +62,61 @@ Abre `http://localhost:5173`. Vite reenvía todo lo que empieza con `/api` al ba
 
 ---
 
-## 2. Despliegue en AWS con Jenkins
+## 2. Despliegue en la EC2 compartida con Jenkins
 
-Mismo esquema que ors-pmng: Jenkins hace `down → borrar imágenes → build → up` con `docker compose`, y MySQL corre aparte en la red externa `reportaya-net`.
+ReportaYa vive en una EC2 que comparten varios proyectos del equipo, bajo el dominio `https://vaoint.duckdns.org`:
 
-| Contenedor               | Alias             | Imagen                    | Puertos (EC2:contenedor) | Lo crea |
-|--------------------------|-------------------|---------------------------|--------------------------|---------|
-| `reportaya-persistencia` | `reportaya-mysql` | `mysql:8.0`               | `3307:3306`              | tú, una sola vez |
-| `reportaya-servicios`    | `reportaya-back`  | `reportaya-backend:v1.0`  | `8089:8080`              | Jenkins |
-| `reportaya-cliente`      | —                 | `reportaya-frontend:v1.0` | `5173:80`                | Jenkins |
+| Ambiente | Rama   | URL                                       | Job de Jenkins   | Credencial           |
+|----------|--------|-------------------------------------------|------------------|----------------------|
+| Test     | `test` | `https://vaoint.duckdns.org/reportaya-test/` | `reportaya-test` | `reportaya-test-env` |
+| Prod     | `prod` | `https://vaoint.duckdns.org/reportaya/`      | `reportaya-prod` | `reportaya-prod-env` |
 
-El frontend usa nginx, que reenvía `/api` al backend por la red interna. Por eso no hay que poner la IP pública en ningún archivo.
+### Cómo está armado
+- **nginx compartido** (contenedor `proxy`): atiende el HTTPS, quita el prefijo `/reportaya/` o `/reportaya-test/` y reenvía al contenedor `reportaya-cliente-<test|prod>` por la red `proxy-net`.
+- **Frontend** (`reportaya-cliente-<ambiente>`): su nginx sirve el build de React y reenvía `/api` al backend con el alias `reportaya-back`, que solo existe dentro de la red del proyecto. El build recibe `VITE_BASE` para que las rutas y los archivos usen el prefijo correcto.
+- **Backend** (`reportaya-servicios-<ambiente>`): está en la red del proyecto y en `db-net`, donde se conecta al MySQL compartido.
+- **MySQL 8.4 compartido** (contenedor `mysql`, red `db-net`): una base y un usuario por ambiente, `reportaya_test` y `reportaya_prod`. No se usa `root`.
+- **Ningún contenedor publica puertos.** Todo entra por el nginx compartido, así que no hay que abrir puertos en el Security Group para ReportaYa.
 
-### Paso 1. Red y MySQL (solo la primera vez, en la EC2)
+Test y prod usan el mismo `infra/docker-compose.yml`. Jenkins los separa con el proyecto de compose (`reportaya-test` / `reportaya-prod`) y la variable `APP_ENV`, que también va en el nombre de los contenedores y de las imágenes.
+
+### Qué hace el pipeline (`infra/Jenkinsfile`)
+1. **Preparar:** toma la rama (`test` o `prod`; cualquier otra falla) y de ahí saca `APP_ENV`, la credencial `reportaya-<rama>-env`, el proyecto de compose y `VITE_BASE`.
+2. **Construir imágenes** antes de tocar los contenedores que están corriendo.
+3. **Levantar servicios** con `docker compose up -d`.
+4. **Verificar:** desde `proxy-net` pide `/api/reportes/mios` al frontend y espera un 401 o 403. Eso confirma que el frontend y la API responden.
+5. **Limpiar** las imágenes que quedaron sin usar.
+
+Si falla, muestra las últimas líneas del log del backend.
+
+### Configurar Jenkins (una vez por ambiente)
+1. **Credencial:** copia `infra/.env.example`, pon la base, el usuario, la contraseña y una llave JWT propia del ambiente. Súbelo en **Administrar Jenkins → Credentials → (global) → Add Credentials** como **Secret file**, con el ID `reportaya-test-env` o `reportaya-prod-env`.
+2. **Job:** **Nueva tarea → Pipeline**, con el nombre `reportaya-test` o `reportaya-prod`.
+   - **Pipeline script from SCM → Git**, con la URL del repo y tus credenciales de GitHub (usuario + *personal access token*, porque el repo es privado).
+   - **Branch Specifier:** `*/test` o `*/prod`.
+   - **Script Path:** `infra/Jenkinsfile`.
+3. Guarda y da clic en **Construir ahora**.
+
+### Pasar cambios entre ambientes
 ```bash
-docker network create reportaya-net
-
-docker run -d --name reportaya-persistencia --network reportaya-net --network-alias reportaya-mysql \
-  -p 3307:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=reportaya -e TZ=America/Mexico_City \
-  -v reportaya-datos:/var/lib/mysql --restart unless-stopped mysql:8.0
+git checkout test && git merge develop && git push      # despliega test
+git checkout prod && git merge test && git push         # despliega prod
+git checkout develop
 ```
 
-### Paso 2. Credencial con las variables en Jenkins
-1. Copia `.env.example`, cambia `ENV_JWT_SECRET` y la contraseña si quieres.
-2. En Jenkins: **Administrar Jenkins → Credentials → (global) → Add Credentials**.
-3. Tipo **Secret file**, sube el archivo, y en **ID** escribe `reportaya-env`.
-
-### Paso 3. Crear el pipeline
-1. **Nueva tarea → Pipeline** (por ejemplo `reportaya-test`).
-2. En **Pipeline** elige **Pipeline script from SCM → Git**, pega la URL del repo y agrega tus credenciales de GitHub (el repo es privado: usuario + *personal access token*).
-3. **Branch Specifier**: `*/test` (haz otra tarea con `*/prod` para producción).
-4. **Script Path**: `Jenkinsfile`.
-5. Guarda y da clic en **Construir ahora**.
-
-### Paso 4. Security Group
-Abre en la EC2 los puertos `5173` (página), `8089` (API) y `3307` (MySQL, solo si entrarás con Workbench).
-
-### Paso 5. Probar
-- Página: `http://TU_IP_PUBLICA:5173/`
-- API: `http://TU_IP_PUBLICA:8089/api/auth/login`
+### Probar compose a mano (en la EC2)
+```bash
+APP_ENV=test VITE_BASE=/reportaya-test/ \
+  docker compose -p reportaya-test -f infra/docker-compose.yml --env-file /ruta/al/archivo.env config
+```
 
 ### Problemas comunes
 | Síntoma | Solución |
 |---|---|
-| `network reportaya-net declared as external, but could not be found` | Te faltó el Paso 1. |
-| `port is already allocated` | Otro contenedor usa el puerto: cámbialo en `docker-compose.yml`. |
-| El build del backend se queda sin memoria | Crea swap: `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`. |
-| "Usar mi ubicación" no funciona en la EC2 | Los navegadores solo la permiten con HTTPS o en `localhost`. Marca el punto en el mapa. |
+| `network db-net` o `proxy-net declared as external, but could not be found` | Esas redes las crea la infraestructura compartida de la EC2; revisa que el `mysql` y el `proxy` estén levantados. |
+| `Falta ENV_DB_NAME` (o otra variable) | La credencial de Jenkins no trae esa variable; compárala con `infra/.env.example`. |
+| La verificación espera y termina con error | Revisa el log del backend que imprime el pipeline: casi siempre es el usuario o la contraseña de la base. |
+| "Usar mi ubicación" no funciona | Con el dominio en HTTPS sí funciona; en `http://` con IP el navegador lo bloquea. |
 
 ---
 

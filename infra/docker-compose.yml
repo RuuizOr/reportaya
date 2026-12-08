@@ -1,0 +1,44 @@
+services:
+  reportaya-backend:
+    image: reportaya-backend:${APP_ENV:-local}
+    build:
+      context: ../backend
+    container_name: reportaya-servicios-${APP_ENV:-local}
+    environment:
+      DC_SERVER_PORT: 8080
+      DC_DB_HOST: ${ENV_DB_HOST:-mysql}
+      DC_DB_PORT: ${ENV_DB_PORT:-3306}
+      DC_DB_NAME: ${ENV_DB_NAME:?Falta ENV_DB_NAME}
+      DC_DB_USER: ${ENV_DB_USER:?Falta ENV_DB_USER}
+      DC_DB_PASS: ${ENV_DB_PASS:?Falta ENV_DB_PASS}
+      DC_JWT_SECRET: ${ENV_JWT_SECRET:?Falta ENV_JWT_SECRET}
+      DC_CORS_ORIGINS: ${ENV_CORS_ORIGINS:-https://vaoint.duckdns.org}
+      SEED_ENABLED: ${ENV_SEED_ENABLED:-true}
+      TZ: America/Mexico_City
+      JAVA_TOOL_OPTIONS: ${ENV_JAVA_OPTS:--Xmx256m}
+    networks:
+      default:
+        aliases:
+          - reportaya-back
+      db-net: {}
+    restart: unless-stopped
+
+  reportaya-frontend:
+    image: reportaya-frontend:${APP_ENV:-local}
+    build:
+      context: ../frontend
+      args:
+        VITE_BASE: ${VITE_BASE:-/}
+    container_name: reportaya-cliente-${APP_ENV:-local}
+    depends_on:
+      - reportaya-backend
+    networks:
+      - default
+      - proxy-net
+    restart: unless-stopped
+
+networks:
+  db-net:
+    external: true
+  proxy-net:
+    external: true
