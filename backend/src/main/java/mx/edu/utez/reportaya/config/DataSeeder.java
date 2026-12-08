@@ -18,8 +18,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Carga datos de prueba la primera vez que arranca la aplicación
- * (solo si todavía no existe el usuario del municipio).
+ * Datos iniciales al arrancar la aplicación:
+ * - La cuenta del municipio se crea siempre que no exista (no se puede registrar desde la web).
+ * - Los datos de prueba (ciudadanos, reportes, votos e historial) solo se cargan si
+ *   app.seed.enabled=true y todavía no existen. En prod se deja en false.
  */
 @Slf4j
 @Component
@@ -27,6 +29,8 @@ import java.util.List;
 public class DataSeeder implements CommandLineRunner {
 
     private static final String CORREO_MUNICIPIO = "municipio@reportaya.com";
+    // Si este ciudadano de prueba ya existe, los datos de prueba ya se cargaron antes
+    private static final String CORREO_PRUEBA = "ana@correo.com";
 
     private final UsuarioRepository usuarioRepository;
     private final ReporteRepository reporteRepository;
@@ -45,17 +49,23 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (!seedEnabled || usuarioRepository.existsByCorreoIgnoreCase(CORREO_MUNICIPIO)) {
+        // ===== Cuenta del municipio (siempre) =====
+        Usuario municipio = usuarioRepository.findByCorreoIgnoreCase(CORREO_MUNICIPIO)
+                .orElseGet(() -> {
+                    log.info("Creando la cuenta del municipio...");
+                    return usuario("Municipio de Cuernavaca", CORREO_MUNICIPIO, "Municipio123", Rol.MUNICIPIO);
+                });
+
+        // ===== Datos de prueba (solo si están habilitados y no se han cargado) =====
+        if (!seedEnabled || usuarioRepository.existsByCorreoIgnoreCase(CORREO_PRUEBA)) {
             return;
         }
-        log.info("Cargando datos semilla de ReportaYa...");
+        log.info("Cargando datos de prueba de ReportaYa...");
 
-        // ===== Usuarios =====
-        Usuario municipio = usuario("Municipio de Cuernavaca", CORREO_MUNICIPIO, "Municipio123", Rol.MUNICIPIO);
-
+        // ===== Usuarios de prueba =====
         // Índices 0 y 1: ciudadanos de prueba. Del 2 al 7: vecinos que solo aportan votos y reportes.
         List<Usuario> ciudadanos = new ArrayList<>();
-        ciudadanos.add(usuario("Ana López", "ana@correo.com", "Ciudadano123", Rol.CIUDADANO));
+        ciudadanos.add(usuario("Ana López", CORREO_PRUEBA, "Ciudadano123", Rol.CIUDADANO));
         ciudadanos.add(usuario("Carlos Méndez", "carlos@correo.com", "Ciudadano123", Rol.CIUDADANO));
         String[] vecinos = {"María Torres", "Jorge Salgado", "Lucía Ramírez", "Pedro Ocampo", "Sofía Bahena", "Luis Ortega"};
         for (int i = 0; i < vecinos.length; i++) {
@@ -145,7 +155,7 @@ public class DataSeeder implements CommandLineRunner {
             creados++;
         }
 
-        log.info("Datos semilla listos: {} usuarios y {} reportes", usuarioRepository.count(), creados);
+        log.info("Datos de prueba listos: {} usuarios y {} reportes", usuarioRepository.count(), creados);
     }
 
     private Usuario usuario(String nombre, String correo, String password, Rol rol) {
