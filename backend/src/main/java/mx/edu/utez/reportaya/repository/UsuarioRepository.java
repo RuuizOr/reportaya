@@ -1,8 +1,10 @@
 package mx.edu.utez.reportaya.repository;
 
+import mx.edu.utez.reportaya.entity.Rol;
 import mx.edu.utez.reportaya.entity.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
@@ -10,4 +12,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByCorreoIgnoreCase(String correo);
 
     boolean existsByCorreoIgnoreCase(String correo);
+
+    boolean existsByCorreoIgnoreCaseAndIdNot(String correo, Long id);
+
+    List<Usuario> findByRolOrderByNombreAsc(Rol rol);
 }

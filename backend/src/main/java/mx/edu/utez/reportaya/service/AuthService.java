@@ -40,6 +40,9 @@ public class AuthService {
         if (!passwordEncoder.matches(req.password(), u.getPassword())) {
             throw ApiException.noAutorizado("Correo o contraseña incorrectos");
         }
+        if (!u.estaActivo()) {
+            throw ApiException.prohibido("Tu cuenta está desactivada. Contacta al administrador");
+        }
         return new AuthResponse(jwtService.generarToken(u), u.getId(), u.getNombre(), u.getCorreo(), u.getRol());
     }
 }

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-// Carga el usuario por correo y le asigna su rol como ROLE_CIUDADANO / ROLE_MUNICIPIO
+// Carga el usuario por correo y le asigna su rol como ROLE_CIUDADANO / ROLE_MUNICIPIO / ROLE_SUPERADMIN
 @Service
 @RequiredArgsConstructor
 public class UsuarioDetailsService implements UserDetailsService {
@@ -23,7 +23,8 @@ public class UsuarioDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String correo) throws UsernameNotFoundException {
         Usuario u = usuarioRepository.findByCorreoIgnoreCase(correo)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
-        return new User(u.getCorreo(), u.getPassword(),
+        // Una cuenta desactivada queda "disabled" y el filtro JWT no la autentica
+        return new User(u.getCorreo(), u.getPassword(), u.estaActivo(), true, true, true,
                 List.of(new SimpleGrantedAuthority("ROLE_" + u.getRol().name())));
     }
 }
