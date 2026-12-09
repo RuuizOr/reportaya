@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -28,9 +30,15 @@ public class Usuario {
     @Column(nullable = false)
     private String password;
 
+    // VARCHAR y no ENUM de MySQL, para poder agregar roles nuevos sin cambiar la tabla
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 20)
     private Rol rol;
+
+    // null se considera activo (usuarios creados antes de que existiera esta columna)
+    @Column
+    private Boolean activo = true;
 
     @Column(name = "fecha_registro", nullable = false)
     private LocalDateTime fechaRegistro;
@@ -40,12 +48,20 @@ public class Usuario {
         this.correo = correo;
         this.password = password;
         this.rol = rol;
+        this.activo = true;
+    }
+
+    public boolean estaActivo() {
+        return !Boolean.FALSE.equals(activo);
     }
 
     @PrePersist
     void prePersist() {
         if (fechaRegistro == null) {
             fechaRegistro = LocalDateTime.now();
+        }
+        if (activo == null) {
+            activo = true;
         }
     }
 }

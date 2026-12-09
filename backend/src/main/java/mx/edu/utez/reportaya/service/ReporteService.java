@@ -7,7 +7,6 @@ import mx.edu.utez.reportaya.dto.ReporteRequest;
 import mx.edu.utez.reportaya.dto.ReporteResponse;
 import mx.edu.utez.reportaya.entity.EstadoReporte;
 import mx.edu.utez.reportaya.entity.Reporte;
-import mx.edu.utez.reportaya.entity.TipoIncidencia;
 import mx.edu.utez.reportaya.entity.Usuario;
 import mx.edu.utez.reportaya.exception.ApiException;
 import mx.edu.utez.reportaya.repository.HistorialEstadoRepository;
@@ -32,9 +31,10 @@ public class ReporteService {
     private final VotoRepository votoRepository;
     private final HistorialEstadoRepository historialRepository;
     private final UsuarioActualService usuarioActualService;
+    private final TipoIncidenciaService tipoService;
 
     @Transactional(readOnly = true)
-    public List<ReporteResponse> listarParaMapa(TipoIncidencia tipo, EstadoReporte estado) {
+    public List<ReporteResponse> listarParaMapa(String tipo, EstadoReporte estado) {
         Usuario actual = usuarioActualService.obtener();
         Set<Long> votados = new HashSet<>(votoRepository.findReporteIdsByUsuarioId(actual.getId()));
         return reporteRepository.buscarParaMapa(tipo, estado).stream()
@@ -56,7 +56,7 @@ public class ReporteService {
      * la distancia exacta con Haversine.
      */
     @Transactional(readOnly = true)
-    public List<ReporteCercanoResponse> buscarCercanos(double lat, double lng, TipoIncidencia tipo) {
+    public List<ReporteCercanoResponse> buscarCercanos(double lat, double lng, String tipo) {
         validarCoordenadas(lat, lng);
         Usuario actual = usuarioActualService.obtener();
 
@@ -81,6 +81,7 @@ public class ReporteService {
     @Transactional
     public ReporteResponse crear(ReporteRequest req) {
         Usuario actual = usuarioActualService.obtener();
+        tipoService.validarParaNuevoReporte(req.tipo());
 
         Reporte r = new Reporte();
         r.setTipo(req.tipo());

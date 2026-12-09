@@ -58,6 +58,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**", "/error").permitAll()
+                        // Panel del SuperAdmin (catálogos)
+                        .requestMatchers("/api/admin/**").hasRole("SUPERADMIN")
                         // Panel del municipio
                         .requestMatchers("/api/municipio/**").hasRole("MUNICIPIO")
                         // Acciones exclusivas del ciudadano

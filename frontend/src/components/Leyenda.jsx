@@ -1,13 +1,15 @@
-import { LISTA_TIPOS } from '../utils/constantes'
+import { useTipos } from '../context/TiposContext'
 
 // Leyenda de colores (tipo) y del aspecto del pin (estado)
 export default function Leyenda({ mostrarResueltos = true, className = '' }) {
+  // Todos los tipos: uno desactivado puede seguir teniendo pines en el mapa
+  const { lista } = useTipos()
   return (
     <div className={`text-xs text-tinta ${className}`}>
       <p className="mb-2 font-semibold">Leyenda</p>
       <ul className="space-y-1.5">
-        {LISTA_TIPOS.map((t) => (
-          <li key={t.valor} className="flex items-center gap-2">
+        {lista.map((t) => (
+          <li key={t.codigo} className="flex items-center gap-2">
             <span className="h-3 w-3 rounded-[4px_4px_4px_1px] -rotate-45" style={{ background: t.color }} />
             {t.nombre}
           </li>

@@ -10,7 +10,8 @@ import { mensajeError } from '../utils/errores'
 export default function useReportesMapa({ estadosIniciales }) {
   const [reportes, setReportes] = useState([])
   const [cargando, setCargando] = useState(true)
-  const [tipos, setTipos] = useState(() => new Set(['BACHE', 'FUGA_AGUA', 'LUMINARIA']))
+  // Se guardan los tipos apagados: un tipo recién creado aparece visible
+  const [tiposOcultos, setTiposOcultos] = useState(() => new Set())
   const [estados, setEstados] = useState(() => new Set(estadosIniciales))
   const [votando, setVotando] = useState(null)
 
@@ -38,8 +39,8 @@ export default function useReportesMapa({ estadosIniciales }) {
     })
 
   const visibles = useMemo(
-    () => reportes.filter((r) => tipos.has(r.tipo) && estados.has(r.estado)),
-    [reportes, tipos, estados],
+    () => reportes.filter((r) => !tiposOcultos.has(r.tipo) && estados.has(r.estado)),
+    [reportes, tiposOcultos, estados],
   )
 
   const conteos = useMemo(() => {
@@ -73,9 +74,9 @@ export default function useReportesMapa({ estadosIniciales }) {
     reportes,
     visibles,
     cargando,
-    tipos,
+    tiposOcultos,
     estados,
-    toggleTipo: alternar(setTipos),
+    toggleTipo: alternar(setTiposOcultos),
     toggleEstado: alternar(setEstados),
     conteos,
     votar,

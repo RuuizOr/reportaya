@@ -2,7 +2,6 @@ package mx.edu.utez.reportaya.repository;
 
 import mx.edu.utez.reportaya.entity.EstadoReporte;
 import mx.edu.utez.reportaya.entity.Reporte;
-import mx.edu.utez.reportaya.entity.TipoIncidencia;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -22,7 +21,7 @@ public interface ReporteRepository extends JpaRepository<Reporte, Long>, JpaSpec
               AND (:estado IS NULL OR r.estado = :estado)
             ORDER BY r.fechaCreacion DESC
             """)
-    List<Reporte> buscarParaMapa(@Param("tipo") TipoIncidencia tipo,
+    List<Reporte> buscarParaMapa(@Param("tipo") String tipo,
                                  @Param("estado") EstadoReporte estado);
 
     @EntityGraph(attributePaths = "usuario")
@@ -41,7 +40,7 @@ public interface ReporteRepository extends JpaRepository<Reporte, Long>, JpaSpec
               AND r.latitud BETWEEN :latMin AND :latMax
               AND r.longitud BETWEEN :lngMin AND :lngMax
             """)
-    List<Reporte> buscarCandidatosCercanos(@Param("tipo") TipoIncidencia tipo,
+    List<Reporte> buscarCandidatosCercanos(@Param("tipo") String tipo,
                                            @Param("latMin") double latMin,
                                            @Param("latMax") double latMax,
                                            @Param("lngMin") double lngMin,
@@ -49,5 +48,11 @@ public interface ReporteRepository extends JpaRepository<Reporte, Long>, JpaSpec
 
     long countByEstado(EstadoReporte estado);
 
-    long countByTipo(TipoIncidencia tipo);
+    long countByTipo(String tipo);
+
+    boolean existsByTipo(String tipo);
+
+    // Cuántos reportes tiene cada tipo: [codigo, total]
+    @Query("SELECT r.tipo, COUNT(r) FROM Reporte r GROUP BY r.tipo")
+    List<Object[]> contarPorTipo();
 }

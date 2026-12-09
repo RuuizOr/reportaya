@@ -3,6 +3,7 @@ import toast from 'react-hot-toast'
 import { CLAVE_SESION } from '../api/client'
 import { authApi } from '../api/servicios'
 
+
 const AuthContext = createContext(null)
 
 function leerSesion() {
@@ -14,7 +15,8 @@ function leerSesion() {
 }
 
 // Ruta de inicio según el rol
-export const rutaInicio = (rol) => (rol === 'MUNICIPIO' ? '/panel' : '/mapa')
+const INICIO = { MUNICIPIO: '/panel', SUPERADMIN: '/admin/tipos' }
+export const rutaInicio = (rol) => INICIO[rol] || '/mapa'
 
 export function AuthProvider({ children }) {
   const [sesion, setSesion] = useState(leerSesion)

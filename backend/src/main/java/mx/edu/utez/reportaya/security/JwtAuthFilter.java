@@ -42,6 +42,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             try {
                 String correo = jwtService.extraerCorreo(token);
                 UserDetails user = userDetailsService.loadUserByUsername(correo);
+                if (!user.isEnabled()) {
+                    // Cuenta desactivada: el token deja de servir aunque no haya expirado
+                    chain.doFilter(request, response);
+                    return;
+                }
                 UsernamePasswordAuthenticationToken auth =
                         new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
                 auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

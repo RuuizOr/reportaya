@@ -5,7 +5,7 @@ import toast from 'react-hot-toast'
 import { municipioApi } from '../../api/servicios'
 import { Cargando, Vacio } from '../../components/Estados'
 import { TipoBadge } from '../../components/Insignias'
-import { LISTA_TIPOS } from '../../utils/constantes'
+import { useTipos } from '../../context/TiposContext'
 import { mensajeError } from '../../utils/errores'
 import { tiempoRelativo } from '../../utils/formato'
 
@@ -16,6 +16,7 @@ const SEGMENTOS = [
 ]
 
 export default function Dashboard() {
+  const { lista } = useTipos()
   const [stats, setStats] = useState(null)
   const [prioritarios, setPrioritarios] = useState(null)
 
@@ -83,11 +84,11 @@ export default function Dashboard() {
           <section className="panel p-6 lg:col-span-2">
             <h2 className="font-bold">Por tipo de falla</h2>
             <ul className="mt-5 space-y-5">
-              {LISTA_TIPOS.map((t) => {
-                const n = stats.porTipo[t.valor] || 0
+              {lista.filter((t) => t.activo || stats.porTipo[t.codigo]).map((t) => {
+                const n = stats.porTipo[t.codigo] || 0
                 return (
-                  <li key={t.valor}>
-                    <Link to={`/panel/reportes?tipo=${t.valor}`} className="group block">
+                  <li key={t.codigo}>
+                    <Link to={`/panel/reportes?tipo=${t.codigo}`} className="group block">
                       <div className="flex items-center justify-between text-sm">
                         <span className="group-hover:underline">{t.nombre}</span>
                         <span className="numero font-semibold">{n}</span>

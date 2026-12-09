@@ -11,9 +11,11 @@ public record UsuarioResponse(
         String nombre,
         String correo,
         Rol rol,
+        boolean activo,
         LocalDateTime fechaRegistro
 ) {
     public static UsuarioResponse from(Usuario u) {
-        return new UsuarioResponse(u.getId(), u.getNombre(), u.getCorreo(), u.getRol(), u.getFechaRegistro());
+        return new UsuarioResponse(u.getId(), u.getNombre(), u.getCorreo(), u.getRol(), u.estaActivo(),
+                u.getFechaRegistro());
     }
 }

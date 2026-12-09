@@ -1,6 +1,12 @@
 # ReportaYa
 
-Plataforma web para que los vecinos de Cuernavaca reporten fallas en la vía pública (baches, fugas de agua y luminarias fundidas) en un mapa, voten por los reportes de otros vecinos, y para que el municipio los priorice y actualice su estado hasta resolverlos.
+Plataforma web para que los vecinos de Cuernavaca reporten fallas en la vía pública (baches, fugas de agua, luminarias fundidas y los tipos que agregue el administrador) en un mapa, voten por los reportes de otros vecinos, y para que el municipio los priorice y actualice su estado hasta resolverlos.
+
+Hay tres roles:
+
+- **Ciudadano:** se registra solo, reporta fallas y vota.
+- **Municipio:** atiende los reportes (tabla, mapa general y cambio de estado).
+- **SuperAdmin:** administra los catálogos en `/admin`: tipos de incidencia (nombre, color, ícono, activo) y usuarios del municipio (alta, edición y desactivación).
 
 ```
 reportaya/
@@ -18,12 +24,15 @@ reportaya/
 
 | Rol        | Correo                    | Contraseña     |
 |------------|---------------------------|----------------|
+| SuperAdmin | superadmin@reportaya.com  | Admin12345     |
 | Municipio  | municipio@reportaya.com   | Municipio123   |
 | Ciudadana  | ana@correo.com            | Ciudadano123   |
 | Ciudadano  | carlos@correo.com         | Ciudadano123   |
 | Vecinos    | vecino1@correo.com … vecino6@correo.com | Vecino123 |
 
-La cuenta del municipio se crea sola al arrancar el backend. Los datos de prueba (ciudadanos, 15 reportes, votos e historial) solo se cargan si `ENV_SEED_ENABLED=true`: así está en local y en test; en prod va en `false`, para que quede limpio y solo con la cuenta del municipio.
+Al arrancar, el backend crea siempre (si no existen) el SuperAdmin, la cuenta del municipio y los 3 tipos base (Bache, Fuga de agua y Luminaria). Los datos de prueba (ciudadanos, 15 reportes, votos e historial) solo se cargan si `ENV_SEED_ENABLED=true`: así está en local y en test; en prod va en `false`, para que quede limpio y solo con esas cuentas.
+
+> En prod cambia las contraseñas del SuperAdmin y del municipio después del primer despliegue. La del municipio se cambia desde el panel del SuperAdmin.
 
 ---
 
@@ -139,6 +148,16 @@ Todas las rutas, salvo `/api/auth/**`, requieren `Authorization: Bearer <token>`
 | GET | `/api/municipio/reportes?tipo=&estado=&desde=&hasta=&q=&orden=&page=&size=` | MUNICIPIO | Tabla paginada (`orden` = `votos` o `fecha`) |
 | PATCH | `/api/municipio/reportes/{id}/estado` | MUNICIPIO | Body `{ "estadoNuevo": "EN_PROCESO", "comentario": "..." }` |
 | GET | `/api/municipio/estadisticas` | MUNICIPIO | Contadores del dashboard |
+| GET | `/api/tipos` | todos | Catálogo de tipos (activos e inactivos) |
+| GET | `/api/admin/tipos` | SUPERADMIN | Tipos con su total de reportes |
+| POST | `/api/admin/tipos` | SUPERADMIN | Body `{ "nombre": "Basura", "color": "#2E7D4F", "icono": "BASURA" }`; el código se genera del nombre |
+| PUT | `/api/admin/tipos/{id}` | SUPERADMIN | Editar nombre, color o ícono (el código no cambia) |
+| PATCH | `/api/admin/tipos/{id}/activo` | SUPERADMIN | Body `{ "activo": false }` |
+| DELETE | `/api/admin/tipos/{id}` | SUPERADMIN | Solo si no tiene reportes (si tiene, responde 409: hay que desactivarlo) |
+| GET | `/api/admin/usuarios` | SUPERADMIN | Usuarios del municipio |
+| POST | `/api/admin/usuarios` | SUPERADMIN | Body `{ "nombre", "correo", "password" }` (mínimo 8) |
+| PUT | `/api/admin/usuarios/{id}` | SUPERADMIN | `password` opcional: si va vacío no se cambia |
+| PATCH | `/api/admin/usuarios/{id}/activo` | SUPERADMIN | Baja lógica: una cuenta desactivada no puede iniciar sesión y su token deja de servir |
 
 Los errores siempre responden con JSON:
 ```json
@@ -149,6 +168,9 @@ Los errores siempre responden con JSON:
 ## 4. Decisiones tomadas (lo que no estaba definido)
 - **Flujo de estados solo hacia adelante:** PENDIENTE → EN_PROCESO → RESUELTO. Se puede saltar de PENDIENTE a RESUELTO, pero no regresar.
 - **No se vota por reportes resueltos.**
+- **Tipos de incidencia en catálogo:** antes eran un enum fijo. Ahora están en la tabla `tipos_incidencia` y cada reporte guarda el código del tipo. Un tipo desactivado ya no aparece al crear reportes, pero sus reportes siguen visibles. Íconos disponibles: ALERTA, GOTA, FOCO, BASURA, ARBOL, SEMAFORO, CONO, PIN.
+- **Migración de bases existentes:** las columnas `usuarios.rol` y `reportes.tipo` eran `ENUM` en MySQL. Al arrancar se convierten a `VARCHAR` (`config/MigracionEsquema.java`), así test y prod no pierden datos.
+- **Usuarios del municipio sin borrado:** se desactivan en lugar de eliminarse para no perder el historial de cambios que hicieron.
 - **Vecinos semilla:** además de los 2 ciudadanos de prueba hay 6 vecinos semilla para que los reportes tengan votos reales (cada voto existe en la tabla `votos`).
 - **Filtros del mapa del ciudadano:** se cargan todos los reportes una vez y se filtran en el navegador para que respondan al instante. El endpoint `GET /api/reportes` sí acepta `tipo` y `estado`.
 - **Dirección:** si Nominatim no responde, el reporte se guarda con "Dirección no disponible" y sus coordenadas.
