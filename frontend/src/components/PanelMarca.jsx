@@ -41,11 +41,7 @@ export default function PanelMarca() {
         <Plano />
       </div>
       <div className="max-w-md">
-        <p className="text-3xl font-bold leading-tight">Lo que ves en tu calle, el municipio lo ve en su mapa.</p>
-        <p className="mt-3 text-sm leading-relaxed text-white/65">
-          Reporta cualquier falla en la vía pública desde el mapa. Vota por los reportes de tus vecinos para que se atiendan
-          primero y sigue cada respuesta del municipio.
-        </p>
+        <p className="text-3xl font-bold leading-tight">Cambio</p>
       </div>
     </div>
   )
