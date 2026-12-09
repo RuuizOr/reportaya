@@ -3,6 +3,7 @@ package mx.edu.utez.reportaya.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import mx.edu.utez.reportaya.dto.*;
+import mx.edu.utez.reportaya.entity.Rol;
 import mx.edu.utez.reportaya.service.AdminUsuarioService;
 import mx.edu.utez.reportaya.service.TipoIncidenciaService;
 import org.springframework.http.HttpStatus;
@@ -50,9 +51,10 @@ public class AdminController {
 
     // ===== Usuarios del municipio =====
 
+    // ?rol=MUNICIPIO (por defecto) o ?rol=CIUDADANO
     @GetMapping("/usuarios")
-    public List<UsuarioResponse> usuarios() {
-        return usuarioService.listar();
+    public List<UsuarioResponse> usuarios(@RequestParam(name = "rol", defaultValue = "MUNICIPIO") Rol rol) {
+        return usuarioService.listar(rol);
     }
 
     @PostMapping("/usuarios")

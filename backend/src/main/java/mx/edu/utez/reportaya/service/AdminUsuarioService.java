@@ -6,29 +6,42 @@ import mx.edu.utez.reportaya.dto.UsuarioResponse;
 import mx.edu.utez.reportaya.entity.Rol;
 import mx.edu.utez.reportaya.entity.Usuario;
 import mx.edu.utez.reportaya.exception.ApiException;
+import mx.edu.utez.reportaya.repository.ReporteRepository;
 import mx.edu.utez.reportaya.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
- * CRUD de los usuarios del municipio (los que atienden los reportes).
- * La baja es lógica: se desactivan para no perder el historial que firmaron.
+ * Usuarios desde el panel del SuperAdmin.
+ * - Municipio: alta, edición y desactivación (los que atienden los reportes).
+ * - Ciudadanos: se registran solos; aquí se consultan, editan o desactivan.
+ * La baja es lógica: se desactivan para no perder sus reportes ni el historial.
  */
 @Service
 @RequiredArgsConstructor
 public class AdminUsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final ReporteRepository reporteRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
-    public List<UsuarioResponse> listar() {
-        return usuarioRepository.findByRolOrderByNombreAsc(Rol.MUNICIPIO).stream()
-                .map(UsuarioResponse::from)
+    public List<UsuarioResponse> listar(Rol rol) {
+        if (rol != Rol.MUNICIPIO && rol != Rol.CIUDADANO) {
+            throw ApiException.peticionInvalida("Solo se pueden listar usuarios del municipio o ciudadanos");
+        }
+        Map<Long, Long> totales = new HashMap<>();
+        for (Object[] fila : reporteRepository.contarPorUsuario()) {
+            totales.put((Long) fila[0], (Long) fila[1]);
+        }
+        return usuarioRepository.findByRolOrderByNombreAsc(rol).stream()
+                .map(u -> UsuarioResponse.from(u, totales.getOrDefault(u.getId(), 0L)))
                 .toList();
     }
 
@@ -65,11 +78,11 @@ public class AdminUsuarioService {
         return UsuarioResponse.from(u);
     }
 
-    // Solo se administran cuentas del municipio desde este panel
+    // Desde este panel no se tocan las cuentas de SuperAdmin
     private Usuario buscar(Long id) {
         Usuario u = usuarioRepository.findById(id)
                 .orElseThrow(() -> ApiException.noEncontrado("El usuario no existe"));
-        if (u.getRol() != Rol.MUNICIPIO) {
+        if (u.getRol() == Rol.SUPERADMIN) {
             throw ApiException.noEncontrado("El usuario no existe");
         }
         return u;

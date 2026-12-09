@@ -6,7 +6,7 @@ Hay tres roles:
 
 - **Ciudadano:** se registra solo, reporta fallas y vota.
 - **Municipio:** atiende los reportes (tabla, mapa general y cambio de estado).
-- **SuperAdmin:** administra los catálogos en `/admin`: tipos de incidencia (nombre, color, ícono, activo) y usuarios del municipio (alta, edición y desactivación).
+- **SuperAdmin:** administra los catálogos en `/admin`: tipos de incidencia (nombre, color, ícono, activo) y usuarios (alta, edición y desactivación del municipio; consulta, edición y desactivación de ciudadanos).
 
 ```
 reportaya/
@@ -154,7 +154,7 @@ Todas las rutas, salvo `/api/auth/**`, requieren `Authorization: Bearer <token>`
 | PUT | `/api/admin/tipos/{id}` | SUPERADMIN | Editar nombre, color o ícono (el código no cambia) |
 | PATCH | `/api/admin/tipos/{id}/activo` | SUPERADMIN | Body `{ "activo": false }` |
 | DELETE | `/api/admin/tipos/{id}` | SUPERADMIN | Solo si no tiene reportes (si tiene, responde 409: hay que desactivarlo) |
-| GET | `/api/admin/usuarios` | SUPERADMIN | Usuarios del municipio |
+| GET | `/api/admin/usuarios?rol=MUNICIPIO` | SUPERADMIN | Usuarios del municipio, o ciudadanos con `rol=CIUDADANO` (incluye su total de reportes) |
 | POST | `/api/admin/usuarios` | SUPERADMIN | Body `{ "nombre", "correo", "password" }` (mínimo 8) |
 | PUT | `/api/admin/usuarios/{id}` | SUPERADMIN | `password` opcional: si va vacío no se cambia |
 | PATCH | `/api/admin/usuarios/{id}/activo` | SUPERADMIN | Baja lógica: una cuenta desactivada no puede iniciar sesión y su token deja de servir |

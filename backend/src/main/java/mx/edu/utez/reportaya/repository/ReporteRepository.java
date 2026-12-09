@@ -50,6 +50,10 @@ public interface ReporteRepository extends JpaRepository<Reporte, Long>, JpaSpec
 
     long countByTipo(String tipo);
 
+    // Reportes por autor, para la tabla de ciudadanos del SuperAdmin
+    @Query("SELECT r.usuario.id, COUNT(r) FROM Reporte r GROUP BY r.usuario.id")
+    List<Object[]> contarPorUsuario();
+
     boolean existsByTipo(String tipo);
 
     // Cuántos reportes tiene cada tipo: [codigo, total]
