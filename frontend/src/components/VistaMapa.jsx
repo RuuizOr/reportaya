@@ -10,7 +10,7 @@ import Leyenda from './Leyenda'
  */
 export default function VistaMapa({ titulo, datos, onVotar, enlaceDetalle, accion }) {
   const [panelAbierto, setPanelAbierto] = useState(false)
-  const { visibles, reportes, cargando, tipos, estados, toggleTipo, toggleEstado, conteos, votando } = datos
+  const { visibles, reportes, cargando, tiposOcultos, estados, toggleTipo, toggleEstado, conteos, votando } = datos
 
   const panel = (
     <>
@@ -27,7 +27,7 @@ export default function VistaMapa({ titulo, datos, onVotar, enlaceDetalle, accio
       </div>
       {accion && <div className="mb-4">{accion}</div>}
       <FiltrosMapa
-        tipos={tipos}
+        tiposOcultos={tiposOcultos}
         estados={estados}
         onToggleTipo={toggleTipo}
         onToggleEstado={toggleEstado}

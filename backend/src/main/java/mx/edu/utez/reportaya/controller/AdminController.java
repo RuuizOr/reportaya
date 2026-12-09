@@ -1,0 +1,72 @@
+package mx.edu.utez.reportaya.controller;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import mx.edu.utez.reportaya.dto.*;
+import mx.edu.utez.reportaya.service.AdminUsuarioService;
+import mx.edu.utez.reportaya.service.TipoIncidenciaService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+// Panel del SUPERADMIN: catálogos que alimentan la app (ver SecurityConfig)
+@RestController
+@RequestMapping("/api/admin")
+@RequiredArgsConstructor
+public class AdminController {
+
+    private final TipoIncidenciaService tipoService;
+    private final AdminUsuarioService usuarioService;
+
+    // ===== Tipos de incidencia =====
+
+    @GetMapping("/tipos")
+    public List<TipoIncidenciaResponse> tipos() {
+        return tipoService.listarConTotales();
+    }
+
+    @PostMapping("/tipos")
+    public ResponseEntity<TipoIncidenciaResponse> crearTipo(@Valid @RequestBody TipoIncidenciaRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(tipoService.crear(req));
+    }
+
+    @PutMapping("/tipos/{id}")
+    public TipoIncidenciaResponse actualizarTipo(@PathVariable("id") Long id, @Valid @RequestBody TipoIncidenciaRequest req) {
+        return tipoService.actualizar(id, req);
+    }
+
+    @PatchMapping("/tipos/{id}/activo")
+    public TipoIncidenciaResponse activoTipo(@PathVariable("id") Long id, @Valid @RequestBody ActivoRequest req) {
+        return tipoService.cambiarActivo(id, req.activo());
+    }
+
+    @DeleteMapping("/tipos/{id}")
+    public ResponseEntity<Void> eliminarTipo(@PathVariable("id") Long id) {
+        tipoService.eliminar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ===== Usuarios del municipio =====
+
+    @GetMapping("/usuarios")
+    public List<UsuarioResponse> usuarios() {
+        return usuarioService.listar();
+    }
+
+    @PostMapping("/usuarios")
+    public ResponseEntity<UsuarioResponse> crearUsuario(@Valid @RequestBody UsuarioMunicipioRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.crear(req));
+    }
+
+    @PutMapping("/usuarios/{id}")
+    public UsuarioResponse actualizarUsuario(@PathVariable("id") Long id, @Valid @RequestBody UsuarioMunicipioRequest req) {
+        return usuarioService.actualizar(id, req);
+    }
+
+    @PatchMapping("/usuarios/{id}/activo")
+    public UsuarioResponse activoUsuario(@PathVariable("id") Long id, @Valid @RequestBody ActivoRequest req) {
+        return usuarioService.cambiarActivo(id, req.activo());
+    }
+}

@@ -25,3 +25,19 @@ export const municipioApi = {
   cambiarEstado: (id, datos) => api.patch(`/municipio/reportes/${id}/estado`, datos).then((r) => r.data),
   estadisticas: () => api.get('/municipio/estadisticas').then((r) => r.data),
 }
+
+export const tiposApi = {
+  listar: () => api.get('/tipos').then((r) => r.data),
+}
+
+export const adminApi = {
+  tipos: () => api.get('/admin/tipos').then((r) => r.data),
+  crearTipo: (datos) => api.post('/admin/tipos', datos).then((r) => r.data),
+  editarTipo: (id, datos) => api.put(`/admin/tipos/${id}`, datos).then((r) => r.data),
+  activarTipo: (id, activo) => api.patch(`/admin/tipos/${id}/activo`, { activo }).then((r) => r.data),
+  eliminarTipo: (id) => api.delete(`/admin/tipos/${id}`),
+  usuarios: () => api.get('/admin/usuarios').then((r) => r.data),
+  crearUsuario: (datos) => api.post('/admin/usuarios', datos).then((r) => r.data),
+  editarUsuario: (id, datos) => api.put(`/admin/usuarios/${id}`, datos).then((r) => r.data),
+  activarUsuario: (id, activo) => api.patch(`/admin/usuarios/${id}/activo`, { activo }).then((r) => r.data),
+}

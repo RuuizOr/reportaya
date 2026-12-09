@@ -7,12 +7,15 @@ import 'leaflet/dist/leaflet.css'
 import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
+import { TiposProvider } from './context/TiposContext.jsx'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <AuthProvider>
-        <App />
+        <TiposProvider>
+          <App />
+        </TiposProvider>
         <Toaster
           position="top-right"
           toastOptions={{

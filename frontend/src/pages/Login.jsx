@@ -7,6 +7,9 @@ import PanelMarca from '../components/PanelMarca'
 import Logo from '../components/Logo'
 import { mensajeError } from '../utils/errores'
 
+// A qué rol pertenece una ruta (para regresar a donde estaba después del login)
+const zonaDe = (ruta) => (ruta.startsWith('/panel') ? 'MUNICIPIO' : ruta.startsWith('/admin') ? 'SUPERADMIN' : 'CIUDADANO')
+
 export default function Login() {
   const { login, autenticado, rol } = useAuth()
   const navigate = useNavigate()
@@ -30,7 +33,7 @@ export default function Login() {
       // Redirección según el rol 
       const desde = location.state?.desde
       const destino =
-        desde && (sesion.rol === 'MUNICIPIO') === desde.startsWith('/panel') ? desde : rutaInicio(sesion.rol)
+        desde && zonaDe(desde) === sesion.rol ? desde : rutaInicio(sesion.rol)
       navigate(destino, { replace: true })
     } catch (err) {
       setError(mensajeError(err, 'No se pudo iniciar sesión'))
@@ -93,6 +96,7 @@ export default function Login() {
           <details className="mt-10 rounded-lg border border-arena/70 px-4 py-3 text-xs text-madera">
             <summary className="cursor-pointer font-medium text-tinta">Cuentas de prueba</summary>
             <ul className="mt-2 space-y-1">
+              <li>SuperAdmin: superadmin@reportaya.com / Admin12345</li>
               <li>Municipio: municipio@reportaya.com / Municipio123</li>
               <li>Ciudadana: ana@correo.com / Ciudadano123</li>
               <li>Ciudadano: carlos@correo.com / Ciudadano123</li>

@@ -10,6 +10,7 @@ import Historial from '../../components/Historial'
 import { ESTADOS, TILE_ATTRIBUTION, TILE_URL } from '../../utils/constantes'
 import { formatearFechaHora, textoVotos } from '../../utils/formato'
 import { iconoReporte } from '../../utils/pines'
+import { useTipos } from '../../context/TiposContext'
 import { mensajeError } from '../../utils/errores'
 
 function CambioEstado({ reporte, onCambiado }) {
@@ -95,6 +96,7 @@ function CambioEstado({ reporte, onCambiado }) {
 }
 
 export default function ReporteDetalle() {
+  const { info } = useTipos()
   const { id } = useParams()
   const navigate = useNavigate()
   const [reporte, setReporte] = useState(null)
@@ -137,7 +139,7 @@ export default function ReporteDetalle() {
               <div className="h-64">
                 <MapContainer center={[reporte.latitud, reporte.longitud]} zoom={17} className="h-full w-full" scrollWheelZoom={false}>
                   <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
-                  <Marker position={[reporte.latitud, reporte.longitud]} icon={iconoReporte(reporte.tipo, reporte.estado)} />
+                  <Marker position={[reporte.latitud, reporte.longitud]} icon={iconoReporte(info(reporte.tipo), reporte.estado)} />
                 </MapContainer>
               </div>
               <div className="p-5">

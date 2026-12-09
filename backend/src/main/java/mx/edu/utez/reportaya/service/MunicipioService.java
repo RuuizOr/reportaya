@@ -11,6 +11,7 @@ import mx.edu.utez.reportaya.entity.*;
 import mx.edu.utez.reportaya.exception.ApiException;
 import mx.edu.utez.reportaya.repository.HistorialEstadoRepository;
 import mx.edu.utez.reportaya.repository.ReporteRepository;
+import mx.edu.utez.reportaya.repository.TipoIncidenciaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -35,13 +36,14 @@ public class MunicipioService {
     private final ReporteRepository reporteRepository;
     private final HistorialEstadoRepository historialRepository;
     private final UsuarioActualService usuarioActualService;
+    private final TipoIncidenciaRepository tipoRepository;
 
     /**
      * Tabla paginada del panel. Todos los filtros son opcionales.
      * orden: "votos" (por defecto, más prioritarios primero) o "fecha" (más recientes primero).
      */
     @Transactional(readOnly = true)
-    public PaginaResponse<ReporteResponse> listar(TipoIncidencia tipo, EstadoReporte estado,
+    public PaginaResponse<ReporteResponse> listar(String tipo, EstadoReporte estado,
                                                   LocalDate desde, LocalDate hasta, String q,
                                                   String orden, int page, int size) {
         if (desde != null && hasta != null && desde.isAfter(hasta)) {
@@ -57,7 +59,7 @@ public class MunicipioService {
 
         Specification<Reporte> spec = (root, query, cb) -> {
             List<Predicate> filtros = new ArrayList<>();
-            if (tipo != null) {
+            if (tipo != null && !tipo.isBlank()) {
                 filtros.add(cb.equal(root.get("tipo"), tipo));
             }
             if (estado != null) {
@@ -121,8 +123,8 @@ public class MunicipioService {
     @Transactional(readOnly = true)
     public EstadisticasResponse estadisticas() {
         Map<String, Long> porTipo = new LinkedHashMap<>();
-        for (TipoIncidencia t : TipoIncidencia.values()) {
-            porTipo.put(t.name(), reporteRepository.countByTipo(t));
+        for (TipoIncidencia t : tipoRepository.findAllByOrderByNombreAsc()) {
+            porTipo.put(t.getCodigo(), reporteRepository.countByTipo(t.getCodigo()));
         }
         return new EstadisticasResponse(
                 reporteRepository.count(),

@@ -6,7 +6,8 @@ import { municipioApi } from '../../api/servicios'
 import { Cargando, Vacio } from '../../components/Estados'
 import { EstadoBadge, TipoBadge } from '../../components/Insignias'
 import Paginacion from '../../components/Paginacion'
-import { LISTA_ESTADOS, LISTA_TIPOS } from '../../utils/constantes'
+import { LISTA_ESTADOS } from '../../utils/constantes'
+import { useTipos } from '../../context/TiposContext'
 import { formatearFecha } from '../../utils/formato'
 import { mensajeError } from '../../utils/errores'
 
@@ -15,6 +16,7 @@ const CLAVES = ['tipo', 'estado', 'desde', 'hasta', 'q', 'orden']
 
 // Los filtros viven en la URL: al regresar del detalle se conservan
 export default function Reportes() {
+  const { lista } = useTipos()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const [datos, setDatos] = useState(null)
@@ -79,7 +81,7 @@ export default function Reportes() {
           </div>
           <select aria-label="Tipo" className="campo lg:col-span-2" value={filtros.tipo} onChange={(e) => actualizar({ tipo: e.target.value })}>
             <option value="">Todos los tipos</option>
-            {LISTA_TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.nombre}</option>)}
+            {lista.map((t) => <option key={t.codigo} value={t.codigo}>{t.nombre}{t.activo ? '' : ' (inactivo)'}</option>)}
           </select>
           <select aria-label="Estado" className="campo lg:col-span-2" value={filtros.estado} onChange={(e) => actualizar({ estado: e.target.value })}>
             <option value="">Todos los estados</option>

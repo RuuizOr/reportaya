@@ -21,9 +21,9 @@ public class Reporte {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private TipoIncidencia tipo;
+    // Código del tipo de incidencia del catálogo (ej. BACHE)
+    @Column(nullable = false, length = 40)
+    private String tipo;
 
     @Column(nullable = false, length = 500)
     private String descripcion;

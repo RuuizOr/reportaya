@@ -5,10 +5,12 @@ import lombok.extern.slf4j.Slf4j;
 import mx.edu.utez.reportaya.entity.*;
 import mx.edu.utez.reportaya.repository.HistorialEstadoRepository;
 import mx.edu.utez.reportaya.repository.ReporteRepository;
+import mx.edu.utez.reportaya.repository.TipoIncidenciaRepository;
 import mx.edu.utez.reportaya.repository.UsuarioRepository;
 import mx.edu.utez.reportaya.repository.VotoRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,20 +21,25 @@ import java.util.List;
 
 /**
  * Datos iniciales al arrancar la aplicación:
- * - La cuenta del municipio se crea siempre que no exista (no se puede registrar desde la web).
+ * - Los 3 tipos de incidencia base se crean si el catálogo está vacío.
+ * - Las cuentas del SuperAdmin y del municipio se crean siempre que no existan
+ *   (no se pueden registrar desde la web).
  * - Los datos de prueba (ciudadanos, reportes, votos e historial) solo se cargan si
  *   app.seed.enabled=true y todavía no existen. En prod se deja en false.
  */
 @Slf4j
 @Component
+@Order(2)
 @RequiredArgsConstructor
 public class DataSeeder implements CommandLineRunner {
 
     private static final String CORREO_MUNICIPIO = "municipio@reportaya.com";
+    private static final String CORREO_SUPERADMIN = "superadmin@reportaya.com";
     // Si este ciudadano de prueba ya existe, los datos de prueba ya se cargaron antes
     private static final String CORREO_PRUEBA = "ana@correo.com";
 
     private final UsuarioRepository usuarioRepository;
+    private final TipoIncidenciaRepository tipoRepository;
     private final ReporteRepository reporteRepository;
     private final VotoRepository votoRepository;
     private final HistorialEstadoRepository historialRepository;
@@ -42,13 +49,27 @@ public class DataSeeder implements CommandLineRunner {
     private boolean seedEnabled;
 
     // Datos de un reporte semilla
-    private record Semilla(TipoIncidencia tipo, String descripcion, double lat, double lng, String direccion,
+    private record Semilla(String tipo, String descripcion, double lat, double lng, String direccion,
                            EstadoReporte estado, int autor, int votos, int diasAtras) {
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        // ===== Catálogo base de tipos de incidencia (si está vacío) =====
+        if (tipoRepository.count() == 0) {
+            log.info("Creando el catálogo base de tipos de incidencia...");
+            tipoRepository.save(new TipoIncidencia("BACHE", "Bache", "#C52E36", "ALERTA"));
+            tipoRepository.save(new TipoIncidencia("FUGA_AGUA", "Fuga de agua", "#20438E", "GOTA"));
+            tipoRepository.save(new TipoIncidencia("LUMINARIA", "Luminaria", "#D99A16", "FOCO"));
+        }
+
+        // ===== Cuenta del SuperAdmin (siempre) =====
+        if (!usuarioRepository.existsByCorreoIgnoreCase(CORREO_SUPERADMIN)) {
+            log.info("Creando la cuenta del SuperAdmin...");
+            usuario("Administrador ReportaYa", CORREO_SUPERADMIN, "Admin12345", Rol.SUPERADMIN);
+        }
+
         // ===== Cuenta del municipio (siempre) =====
         Usuario municipio = usuarioRepository.findByCorreoIgnoreCase(CORREO_MUNICIPIO)
                 .orElseGet(() -> {
@@ -74,35 +95,35 @@ public class DataSeeder implements CommandLineRunner {
 
         // ===== Reportes repartidos en Cuernavaca =====
         List<Semilla> semillas = List.of(
-                new Semilla(TipoIncidencia.BACHE, "Bache profundo en el carril derecho, ya dañó las llantas de varios autos.",
+                new Semilla("BACHE", "Bache profundo en el carril derecho, ya dañó las llantas de varios autos.",
                         18.91862, -99.23472, "Av. Morelos 210, Centro, Cuernavaca", EstadoReporte.PENDIENTE, 0, 7, 3),
-                new Semilla(TipoIncidencia.BACHE, "Hundimiento en la esquina que se llena de agua cuando llueve.",
+                new Semilla("BACHE", "Hundimiento en la esquina que se llena de agua cuando llueve.",
                         18.92150, -99.23250, "Calle Matamoros 45, Centro, Cuernavaca", EstadoReporte.EN_PROCESO, 1, 5, 12),
-                new Semilla(TipoIncidencia.FUGA_AGUA, "Fuga constante de agua limpia que sale de la banqueta desde hace días.",
+                new Semilla("FUGA_AGUA", "Fuga constante de agua limpia que sale de la banqueta desde hace días.",
                         18.93700, -99.22100, "Av. Río Mayo 1200, Vista Hermosa, Cuernavaca", EstadoReporte.PENDIENTE, 2, 6, 2),
-                new Semilla(TipoIncidencia.LUMINARIA, "Tres luminarias apagadas, la calle queda completamente oscura en la noche.",
+                new Semilla("LUMINARIA", "Tres luminarias apagadas, la calle queda completamente oscura en la noche.",
                         18.94200, -99.23300, "Av. Domingo Diez 1500, Lomas de la Selva, Cuernavaca", EstadoReporte.PENDIENTE, 3, 4, 5),
-                new Semilla(TipoIncidencia.BACHE, "Varios baches seguidos frente a la escuela, los autos frenan de golpe.",
+                new Semilla("BACHE", "Varios baches seguidos frente a la escuela, los autos frenan de golpe.",
                         18.92450, -99.22100, "Av. Plan de Ayala 520, Teopanzolco, Cuernavaca", EstadoReporte.RESUELTO, 0, 3, 30),
-                new Semilla(TipoIncidencia.FUGA_AGUA, "Fuga de aguas negras con mal olor junto a la parada del camión.",
+                new Semilla("FUGA_AGUA", "Fuga de aguas negras con mal olor junto a la parada del camión.",
                         18.92900, -99.21700, "Av. Teopanzolco 300, Reforma, Cuernavaca", EstadoReporte.EN_PROCESO, 4, 6, 9),
-                new Semilla(TipoIncidencia.LUMINARIA, "La luminaria parpadea toda la noche y luego se apaga.",
+                new Semilla("LUMINARIA", "La luminaria parpadea toda la noche y luego se apaga.",
                         18.91500, -99.23200, "Blvd. Benito Juárez 85, Centro, Cuernavaca", EstadoReporte.RESUELTO, 1, 2, 25),
-                new Semilla(TipoIncidencia.BACHE, "Bache grande a la mitad del carril, peligroso para motociclistas.",
+                new Semilla("BACHE", "Bache grande a la mitad del carril, peligroso para motociclistas.",
                         18.94700, -99.24100, "Av. Emiliano Zapata 900, Tlaltenango, Cuernavaca", EstadoReporte.PENDIENTE, 5, 5, 1),
-                new Semilla(TipoIncidencia.FUGA_AGUA, "Tubo roto en la esquina, el agua corre hacia la calle.",
+                new Semilla("FUGA_AGUA", "Tubo roto en la esquina, el agua corre hacia la calle.",
                         18.93800, -99.22900, "Av. Vicente Guerrero 1100, Lomas de Cortés, Cuernavaca", EstadoReporte.PENDIENTE, 1, 3, 4),
-                new Semilla(TipoIncidencia.LUMINARIA, "Poste sin luz en la entrada de la privada, se siente inseguro.",
+                new Semilla("LUMINARIA", "Poste sin luz en la entrada de la privada, se siente inseguro.",
                         18.92000, -99.21200, "Av. Cuauhtémoc 120, Chapultepec, Cuernavaca", EstadoReporte.EN_PROCESO, 6, 4, 14),
-                new Semilla(TipoIncidencia.BACHE, "Bache que se hizo después de la última lluvia, cada vez está más grande.",
+                new Semilla("BACHE", "Bache que se hizo después de la última lluvia, cada vez está más grande.",
                         18.90500, -99.23600, "Av. Morelos Sur 1800, Las Palmas, Cuernavaca", EstadoReporte.PENDIENTE, 7, 2, 6),
-                new Semilla(TipoIncidencia.FUGA_AGUA, "Fuga en el medidor de la toma, se desperdicia mucha agua.",
+                new Semilla("FUGA_AGUA", "Fuga en el medidor de la toma, se desperdicia mucha agua.",
                         18.91600, -99.23700, "Calle Galeana 60, Centro, Cuernavaca", EstadoReporte.RESUELTO, 0, 1, 20),
-                new Semilla(TipoIncidencia.LUMINARIA, "Toda la cuadra está sin alumbrado desde la semana pasada.",
+                new Semilla("LUMINARIA", "Toda la cuadra está sin alumbrado desde la semana pasada.",
                         18.91750, -99.23550, "Calle Leyva 33, Centro, Cuernavaca", EstadoReporte.PENDIENTE, 2, 3, 8),
-                new Semilla(TipoIncidencia.BACHE, "Bache en el acceso al estacionamiento, raspa la parte baja de los autos.",
+                new Semilla("BACHE", "Bache en el acceso al estacionamiento, raspa la parte baja de los autos.",
                         18.98000, -99.24000, "Av. Universidad 1001, Chamilpa, Cuernavaca", EstadoReporte.EN_PROCESO, 3, 1, 10),
-                new Semilla(TipoIncidencia.FUGA_AGUA, "Pequeña fuga junto al jardín que dejó la tierra lodosa.",
+                new Semilla("FUGA_AGUA", "Pequeña fuga junto al jardín que dejó la tierra lodosa.",
                         18.92030, -99.23380, "Calle Hidalgo 15, Centro, Cuernavaca", EstadoReporte.RESUELTO, 4, 0, 35)
         );
 

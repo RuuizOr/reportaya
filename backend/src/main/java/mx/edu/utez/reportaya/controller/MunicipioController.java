@@ -4,7 +4,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import mx.edu.utez.reportaya.dto.*;
 import mx.edu.utez.reportaya.entity.EstadoReporte;
-import mx.edu.utez.reportaya.entity.TipoIncidencia;
 import mx.edu.utez.reportaya.service.MunicipioService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +21,7 @@ public class MunicipioController {
     // GET /api/municipio/reportes?tipo=&estado=&desde=&hasta=&q=&orden=&page=&size=
     @GetMapping("/reportes")
     public PaginaResponse<ReporteResponse> reportes(
-            @RequestParam(name = "tipo", required = false) TipoIncidencia tipo,
+            @RequestParam(name = "tipo", required = false) String tipo,
             @RequestParam(name = "estado", required = false) EstadoReporte estado,
             @RequestParam(name = "desde", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
             @RequestParam(name = "hasta", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,

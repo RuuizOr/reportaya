@@ -2,6 +2,7 @@ import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMapEvents } fro
 import { CENTRO_MAPA, TILE_ATTRIBUTION, TILE_URL, ZOOM_MAPA } from '../utils/constantes'
 import { iconoReporte } from '../utils/pines'
 import PopupReporte from './PopupReporte'
+import { useTipos } from '../context/TiposContext'
 
 function ClicEnMapa({ onClick }) {
   useMapEvents({
@@ -26,13 +27,14 @@ export default function MapaReportes({
   children,
   className = 'h-full w-full',
 }) {
+  const { info } = useTipos()
   return (
     <MapContainer center={centro} zoom={zoom} className={className} scrollWheelZoom zoomControl={false}>
       <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
       <ZoomControl position="bottomright" />
       {onClickMapa && <ClicEnMapa onClick={onClickMapa} />}
       {reportes.map((r) => (
-        <Marker key={r.id} position={[r.latitud, r.longitud]} icon={iconoReporte(r.tipo, r.estado)}>
+        <Marker key={r.id} position={[r.latitud, r.longitud]} icon={iconoReporte(info(r.tipo), r.estado)}>
           <Popup>
             <PopupReporte reporte={r} onVotar={onVotar} votando={votando === r.id} enlaceDetalle={enlaceDetalle} />
           </Popup>
