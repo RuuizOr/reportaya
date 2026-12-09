@@ -8,6 +8,7 @@ import NoEncontrado from './pages/NoEncontrado'
 import Mapa from './pages/ciudadano/Mapa'
 import NuevoReporte from './pages/ciudadano/NuevoReporte'
 import MisReportes from './pages/ciudadano/MisReportes'
+import MiReporteDetalle from './pages/ciudadano/MiReporteDetalle'
 import Dashboard from './pages/municipio/Dashboard'
 import Reportes from './pages/municipio/Reportes'
 import ReporteDetalle from './pages/municipio/ReporteDetalle'
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/mapa" element={<Mapa />} />
           <Route path="/nuevo-reporte" element={<NuevoReporte />} />
           <Route path="/mis-reportes" element={<MisReportes />} />
+          <Route path="/mis-reportes/:id" element={<MiReporteDetalle />} />
         </Route>
       </Route>
 
