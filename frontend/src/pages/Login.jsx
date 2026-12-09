@@ -1,11 +1,60 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, LoaderCircle } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, LoaderCircle, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { rutaInicio, useAuth } from '../context/AuthContext'
 import PanelMarca from '../components/PanelMarca'
 import Logo from '../components/Logo'
 import { mensajeError } from '../utils/errores'
+
+// Cuentas de demostración (al elegir una se llena el formulario)
+const CUENTAS_PRUEBA = [
+  { rol: 'SuperAdmin', correo: 'superadmin@reportaya.com', password: 'Admin12345' },
+  { rol: 'Municipio', correo: 'municipio@reportaya.com', password: 'Municipio123' },
+  { rol: 'Ciudadano', correo: 'ana@correo.com', password: 'Ciudadano123' },
+]
+
+// Botón discreto en la esquina; al abrirlo muestra las cuentas de prueba
+function CuentasPrueba({ onElegir }) {
+  const [abierto, setAbierto] = useState(false)
+  return (
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-2">
+      {abierto && (
+        <div id="cuentas-prueba" className="w-72 rounded-xl border border-arena/70 bg-white p-3 text-xs shadow-lg">
+          <p className="mb-2 px-1 font-semibold text-tinta">Cuentas de prueba</p>
+          <ul className="space-y-1">
+            {CUENTAS_PRUEBA.map((c) => (
+              <li key={c.correo}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onElegir(c)
+                    setAbierto(false)
+                  }}
+                  className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-fondo"
+                >
+                  <span className="block font-semibold text-tinta">{c.rol}</span>
+                  <span className="block text-madera">{c.correo} · {c.password}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        className="grid h-9 w-9 place-items-center rounded-full border border-arena/70 bg-white text-madera shadow-sm hover:text-tinta"
+        aria-label={abierto ? 'Cerrar cuentas de prueba' : 'Ver cuentas de prueba'}
+        aria-expanded={abierto}
+        aria-controls="cuentas-prueba"
+        title="Cuentas de prueba"
+      >
+        {abierto ? <X size={16} /> : <KeyRound size={16} />}
+      </button>
+    </div>
+  )
+}
 
 // A qué rol pertenece una ruta (para regresar a donde estaba después del login)
 const zonaDe = (ruta) => (ruta.startsWith('/panel') ? 'MUNICIPIO' : ruta.startsWith('/admin') ? 'SUPERADMIN' : 'CIUDADANO')
@@ -92,18 +141,14 @@ export default function Login() {
             ¿No tienes cuenta?{' '}
             <Link to="/registro" className="font-semibold text-azul hover:underline">Regístrate como vecino</Link>
           </p>
-
-          <details className="mt-10 rounded-lg border border-arena/70 px-4 py-3 text-xs text-madera">
-            <summary className="cursor-pointer font-medium text-tinta">Cuentas de prueba</summary>
-            <ul className="mt-2 space-y-1">
-              <li>SuperAdmin: superadmin@reportaya.com / Admin12345</li>
-              <li>Municipio: municipio@reportaya.com / Municipio123</li>
-              <li>Ciudadana: ana@correo.com / Ciudadano123</li>
-              <li>Ciudadano: carlos@correo.com / Ciudadano123</li>
-            </ul>
-          </details>
         </div>
       </div>
+      <CuentasPrueba
+        onElegir={(c) => {
+          setForm({ correo: c.correo, password: c.password })
+          setError('')
+        }}
+      />
     </div>
   )
 }
