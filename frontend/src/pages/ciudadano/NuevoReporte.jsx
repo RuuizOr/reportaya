@@ -7,7 +7,9 @@ import MapaReportes from '../../components/MapaReportes'
 import Modal from '../../components/Modal'
 import { EstadoBadge, TipoBadge } from '../../components/Insignias'
 import { reportesApi } from '../../api/servicios'
-import { LISTA_TIPOS, MAX_DESCRIPCION } from '../../utils/constantes'
+import { MAX_DESCRIPCION } from '../../utils/constantes'
+import { useTipos } from '../../context/TiposContext'
+import { svgIcono } from '../../utils/tipos'
 import { iconoNuevo } from '../../utils/pines'
 import { obtenerDireccion } from '../../utils/nominatim'
 import { mensajeError } from '../../utils/errores'
@@ -23,6 +25,7 @@ function Volar({ destino }) {
 }
 
 export default function NuevoReporte() {
+  const { activos, info } = useTipos()
   const navigate = useNavigate()
   const [posicion, setPosicion] = useState(null)
   const [destino, setDestino] = useState(null)
@@ -194,26 +197,30 @@ export default function NuevoReporte() {
 
         <fieldset className="mt-6">
           <legend className="etiqueta">Tipo de falla</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {LISTA_TIPOS.map((t) => (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {activos.map((t) => (
               <label
-                key={t.valor}
+                key={t.codigo}
                 className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 px-2 py-3 text-center text-xs font-semibold transition-colors ${
-                  tipo === t.valor ? 'border-tinta bg-fondo' : 'border-arena/60 hover:border-arena'
+                  tipo === t.codigo ? 'border-tinta bg-fondo' : 'border-arena/60 hover:border-arena'
                 }`}
               >
                 <input
                   type="radio"
                   name="tipo"
-                  value={t.valor}
-                  checked={tipo === t.valor}
+                  value={t.codigo}
+                  checked={tipo === t.codigo}
                   onChange={() => {
-                    setTipo(t.valor)
+                    setTipo(t.codigo)
                     setErrores((e) => ({ ...e, tipo: undefined }))
                   }}
                   className="sr-only"
                 />
-                <span className="h-4 w-4 -rotate-45 rounded-[5px_5px_5px_1px]" style={{ background: t.color }} />
+                <span
+                  className="grid h-8 w-8 place-items-center rounded-lg"
+                  style={{ background: t.color }}
+                  dangerouslySetInnerHTML={{ __html: svgIcono(t.icono, '#fff', 16) }}
+                />
                 {t.nombre}
               </label>
             ))}
@@ -256,7 +263,7 @@ export default function NuevoReporte() {
           {posicion && (
             <Marker
               position={[posicion.lat, posicion.lng]}
-              icon={iconoNuevo(tipo)}
+              icon={iconoNuevo(tipo ? info(tipo) : null)}
               draggable
               zIndexOffset={1000}
               eventHandlers={{ dragend: (e) => elegirPunto(e.target.getLatLng()) }}

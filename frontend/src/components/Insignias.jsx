@@ -1,13 +1,15 @@
 import { CheckCircle2, Clock, Circle } from 'lucide-react'
-import { ESTADOS, TIPOS } from '../utils/constantes'
+import { ESTADOS } from '../utils/constantes'
+import { useTipos } from '../context/TiposContext'
+import { fondoDe, textoDe } from '../utils/tipos'
 
 export function TipoBadge({ tipo, className = '' }) {
-  const t = TIPOS[tipo]
-  if (!t) return null
+  const { info } = useTipos()
+  const t = info(tipo)
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold ${className}`}
-      style={{ background: t.fondo, color: t.color === '#D99A16' ? '#8A5E00' : t.color }}
+      style={{ background: fondoDe(t.color), color: textoDe(t.color) }}
     >
       <span className="h-2 w-2 rounded-full" style={{ background: t.color }} />
       {t.nombre}
