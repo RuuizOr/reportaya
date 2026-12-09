@@ -17,7 +17,7 @@ const ENLACES = {
   ],
   SUPERADMIN: [
     { to: '/admin/tipos', texto: 'Tipos de incidencia', icono: Shapes },
-    { to: '/admin/usuarios', texto: 'Usuarios del municipio', icono: Users },
+    { to: '/admin/usuarios', texto: 'Usuarios', icono: Users },
   ],
 }
 
