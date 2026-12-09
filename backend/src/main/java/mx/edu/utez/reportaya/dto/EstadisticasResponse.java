@@ -7,6 +7,6 @@ public record EstadisticasResponse(
         long pendientes,
         long enProceso,
         long resueltos,
-        Map<String, Long> porTipo
+        Map<String, Long> porTipo  // codigo del tipo -> total
 ) {
 }

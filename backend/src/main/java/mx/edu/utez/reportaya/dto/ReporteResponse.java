@@ -2,13 +2,12 @@ package mx.edu.utez.reportaya.dto;
 
 import mx.edu.utez.reportaya.entity.EstadoReporte;
 import mx.edu.utez.reportaya.entity.Reporte;
-import mx.edu.utez.reportaya.entity.TipoIncidencia;
 
 import java.time.LocalDateTime;
 
 public record ReporteResponse(
         Long id,
-        TipoIncidencia tipo,
+        String tipo,
         String descripcion,
         Double latitud,
         Double longitud,

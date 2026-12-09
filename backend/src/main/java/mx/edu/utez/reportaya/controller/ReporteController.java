@@ -4,7 +4,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import mx.edu.utez.reportaya.dto.*;
 import mx.edu.utez.reportaya.entity.EstadoReporte;
-import mx.edu.utez.reportaya.entity.TipoIncidencia;
 import mx.edu.utez.reportaya.service.ReporteService;
 import mx.edu.utez.reportaya.service.VotoService;
 import org.springframework.http.HttpStatus;
@@ -23,16 +22,16 @@ public class ReporteController {
 
     // GET /api/reportes?tipo=&estado=
     @GetMapping
-    public List<ReporteResponse> listar(@RequestParam(name = "tipo", required = false) TipoIncidencia tipo,
+    public List<ReporteResponse> listar(@RequestParam(name = "tipo", required = false) String tipo,
                                         @RequestParam(name = "estado", required = false) EstadoReporte estado) {
-        return reporteService.listarParaMapa(tipo, estado);
+        return reporteService.listarParaMapa(tipo == null || tipo.isBlank() ? null : tipo, estado);
     }
 
     // GET /api/reportes/cercanos?lat=&lng=&tipo=
     @GetMapping("/cercanos")
     public List<ReporteCercanoResponse> cercanos(@RequestParam("lat") double lat,
                                                  @RequestParam("lng") double lng,
-                                                 @RequestParam("tipo") TipoIncidencia tipo) {
+                                                 @RequestParam("tipo") String tipo) {
         return reporteService.buscarCercanos(lat, lng, tipo);
     }
 

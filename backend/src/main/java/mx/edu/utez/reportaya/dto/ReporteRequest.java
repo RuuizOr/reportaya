@@ -1,11 +1,11 @@
 package mx.edu.utez.reportaya.dto;
 
 import jakarta.validation.constraints.*;
-import mx.edu.utez.reportaya.entity.TipoIncidencia;
 
 public record ReporteRequest(
-        @NotNull(message = "El tipo de incidencia es obligatorio")
-        TipoIncidencia tipo,
+        @NotBlank(message = "El tipo de incidencia es obligatorio")
+        @Size(max = 40, message = "El tipo de incidencia no es válido")
+        String tipo,
 
         @NotBlank(message = "La descripción es obligatoria")
         @Size(max = 500, message = "La descripción no puede pasar de 500 caracteres")
