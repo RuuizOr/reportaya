@@ -33,6 +33,10 @@ public class ResumenMunicipiosService {
             conteos.computeIfAbsent((Long) fila[0], k -> new EnumMap<>(EstadoReporte.class))
                     .put((EstadoReporte) fila[1], (Long) fila[2]);
         }
+        Map<Long, Long> solicitudes = new HashMap<>();
+        for (Object[] fila : reporteRepository.contarSolicitudesReasignacion()) {
+            solicitudes.put((Long) fila[0], (Long) fila[1]);
+        }
         Map<Long, Usuario> cuentas = new HashMap<>();
         for (Usuario u : usuarioRepository.findByRolOrderByNombreAsc(Rol.MUNICIPIO)) {
             if (u.getMunicipio() != null) cuentas.putIfAbsent(u.getMunicipio().getId(), u);
@@ -44,7 +48,8 @@ public class ResumenMunicipiosService {
                     cuenta == null ? null : UsuarioResponse.from(cuenta),
                     c.getOrDefault(EstadoReporte.PENDIENTE, 0L),
                     c.getOrDefault(EstadoReporte.EN_PROCESO, 0L),
-                    c.getOrDefault(EstadoReporte.RESUELTO, 0L));
+                    c.getOrDefault(EstadoReporte.RESUELTO, 0L),
+                    solicitudes.getOrDefault(m.getId(), 0L));
         }).toList();
     }
 }

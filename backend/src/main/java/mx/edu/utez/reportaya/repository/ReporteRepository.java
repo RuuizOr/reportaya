@@ -67,6 +67,10 @@ public interface ReporteRepository extends JpaRepository<Reporte, Long>, JpaSpec
 
     long countByMunicipioIsNull();
 
+    // Solicitudes de reasignación pendientes por municipio: [municipioId, total]
+    @Query("SELECT r.municipio.id, COUNT(r) FROM Reporte r WHERE r.reasignacionSolicitada = true GROUP BY r.municipio.id")
+    List<Object[]> contarSolicitudesReasignacion();
+
     // Cuántos reportes tiene cada tipo: [codigo, total]
     @Query("SELECT r.tipo, COUNT(r) FROM Reporte r GROUP BY r.tipo")
     List<Object[]> contarPorTipo();

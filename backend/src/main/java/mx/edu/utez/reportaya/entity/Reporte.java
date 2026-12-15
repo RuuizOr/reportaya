@@ -58,6 +58,22 @@ public class Reporte {
     @JoinColumn(name = "municipio_id")
     private Municipio municipio;
 
+    // Calificación del vecino al resolverse: null (sin calificar) o "POSITIVA".
+    // Si dice que no quedó bien, el reporte se reabre y esto vuelve a null.
+    @Column(length = 20)
+    private String calificacion;
+
+    // Cuántas veces el vecino lo reabrió (null en reportes viejos = 0)
+    @Column(name = "veces_reabierto")
+    private Integer vecesReabierto;
+
+    // El municipio indicó que el reporte no le corresponde; lo revisa el SuperAdmin
+    @Column(name = "reasignacion_solicitada")
+    private Boolean reasignacionSolicitada;
+
+    @Column(name = "motivo_reasignacion", length = 300)
+    private String motivoReasignacion;
+
     // Autor del reporte
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "usuario_id", nullable = false)

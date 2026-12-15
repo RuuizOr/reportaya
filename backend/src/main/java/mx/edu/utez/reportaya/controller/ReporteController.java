@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import mx.edu.utez.reportaya.dto.*;
 import mx.edu.utez.reportaya.entity.EstadoReporte;
 import mx.edu.utez.reportaya.service.ReporteService;
+import mx.edu.utez.reportaya.service.SeguimientoService;
 import mx.edu.utez.reportaya.service.VotoService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ public class ReporteController {
 
     private final ReporteService reporteService;
     private final VotoService votoService;
+    private final SeguimientoService seguimientoService;
 
     // GET /api/reportes?tipo=&estado=&municipio=
     // Una cuenta MUNICIPIO siempre recibe solo los de su municipio.
@@ -69,5 +71,11 @@ public class ReporteController {
     @DeleteMapping("/{id}/votos")
     public VotoResponse quitarVoto(@PathVariable("id") Long id) {
         return votoService.quitarVoto(id);
+    }
+
+    // POST /api/reportes/{id}/calificacion (solo el autor) body: { quedoBien, comentario }
+    @PostMapping("/{id}/calificacion")
+    public ReporteResponse calificar(@PathVariable("id") Long id, @Valid @RequestBody CalificacionRequest req) {
+        return seguimientoService.calificar(id, req);
     }
 }

@@ -6,6 +6,7 @@ import mx.edu.utez.reportaya.dto.*;
 import mx.edu.utez.reportaya.entity.Rol;
 import mx.edu.utez.reportaya.service.AdminUsuarioService;
 import mx.edu.utez.reportaya.service.ResumenMunicipiosService;
+import mx.edu.utez.reportaya.service.SeguimientoService;
 import mx.edu.utez.reportaya.service.TipoIncidenciaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,7 @@ public class AdminController {
     private final TipoIncidenciaService tipoService;
     private final AdminUsuarioService usuarioService;
     private final ResumenMunicipiosService resumenMunicipios;
+    private final SeguimientoService seguimientoService;
 
     // ===== Tipos de incidencia =====
 
@@ -80,5 +82,19 @@ public class AdminController {
     @GetMapping("/municipios")
     public List<MunicipioResumenResponse> municipios() {
         return resumenMunicipios.listar();
+    }
+
+    // ===== Reasignación de reportes =====
+
+    // PATCH /api/admin/reportes/{id}/municipio  body: { municipioId, comentario }
+    @PatchMapping("/reportes/{id}/municipio")
+    public ReporteResponse reasignar(@PathVariable("id") Long id, @Valid @RequestBody ReasignacionRequest req) {
+        return seguimientoService.reasignar(id, req);
+    }
+
+    // El SuperAdmin revisó la solicitud y el reporte se queda donde está
+    @DeleteMapping("/reportes/{id}/reasignacion")
+    public ReporteResponse descartarSolicitud(@PathVariable("id") Long id) {
+        return seguimientoService.descartarSolicitud(id);
     }
 }

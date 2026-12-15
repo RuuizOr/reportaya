@@ -8,6 +8,7 @@ public record MunicipioResumenResponse(
         UsuarioResponse cuenta,   // null si el municipio todavía no tiene cuenta
         long pendientes,
         long enProceso,
-        long resueltos
+        long resueltos,
+        long solicitudesReasignacion  // reportes que el municipio dice que no le corresponden
 ) {
 }

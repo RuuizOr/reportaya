@@ -40,6 +40,8 @@ public class MunicipioService {
     private final TipoIncidenciaRepository tipoRepository;
     private final AlcanceMunicipal alcance;
     private final CatalogoMunicipiosService municipios;
+    private final FotoService fotoService;
+    private final NotificacionService notificaciones;
 
     /**
      * Tabla paginada del panel. Todos los filtros son opcionales.
@@ -47,7 +49,7 @@ public class MunicipioService {
      * municipioId: solo lo usa el SuperAdmin; una cuenta MUNICIPIO siempre ve el suyo.
      */
     @Transactional(readOnly = true)
-    public PaginaResponse<ReporteResponse> listar(Long municipioId, String tipo, EstadoReporte estado,
+    public PaginaResponse<ReporteResponse> listar(Long municipioId, boolean soloReasignacion, String tipo, EstadoReporte estado,
                                                   LocalDate desde, LocalDate hasta, String q,
                                                   String orden, int page, int size) {
         Long municipio = alcance.municipioPara(usuarioActualService.obtener(), municipioId);
@@ -66,6 +68,9 @@ public class MunicipioService {
             List<Predicate> filtros = new ArrayList<>();
             if (municipio != null) {
                 filtros.add(cb.equal(root.get("municipio").get("id"), municipio));
+            }
+            if (soloReasignacion) {
+                filtros.add(cb.isTrue(root.get("reasignacionSolicitada")));
             }
             if (tipo != null && !tipo.isBlank()) {
                 filtros.add(cb.equal(root.get("tipo"), tipo));
@@ -113,6 +118,10 @@ public class MunicipioService {
         if (req.estadoNuevo().ordinal() < anterior.ordinal()) {
             throw ApiException.peticionInvalida("Un reporte no puede regresar a un estado anterior");
         }
+        // Para resolver hay que dejar evidencia del trabajo terminado
+        if (req.estadoNuevo() == EstadoReporte.RESUELTO && fotoService.fotosDelArreglo(r.getId()) == 0) {
+            throw ApiException.peticionInvalida("Sube al menos una foto del trabajo terminado antes de marcarlo como resuelto");
+        }
 
         LocalDateTime ahora = LocalDateTime.now();
         r.setEstado(req.estadoNuevo());
@@ -125,6 +134,17 @@ public class MunicipioService {
         h.setComentario(req.comentario().trim());
         h.setFecha(ahora);
         h.setUsuario(municipio);
+        h.setTipo(TipoMovimiento.CAMBIO_ESTADO);
+        if (req.estadoNuevo() == EstadoReporte.RESUELTO) {
+            r.setCalificacion(null);
+        }
+
+        // Aviso para el vecino que lo reportó
+        String lugar = (r.getMunicipio() == null ? "" : " en " + r.getMunicipio().getNombre()) + " (" + r.getDireccion() + ")";
+        String aviso = req.estadoNuevo() == EstadoReporte.RESUELTO
+                ? "Tu reporte" + lugar + " se marcó como resuelto: " + h.getComentario() + " ¿Quedó bien? Califica la solución."
+                : "Tu reporte" + lugar + " pasó a En proceso: " + h.getComentario();
+        notificaciones.avisar(r.getUsuario(), r, aviso);
 
         return HistorialResponse.from(historialRepository.save(h));
     }
