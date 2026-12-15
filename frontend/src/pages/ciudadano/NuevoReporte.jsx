@@ -8,7 +8,8 @@ import CapaMunicipios, { Enfocar } from '../../components/CapaMunicipios'
 import useLimites from '../../hooks/useLimites'
 import Modal from '../../components/Modal'
 import { EstadoBadge, TipoBadge } from '../../components/Insignias'
-import { municipiosApi, reportesApi } from '../../api/servicios'
+import { fotosApi, municipiosApi, reportesApi } from '../../api/servicios'
+import SelectorFotos from '../../components/SelectorFotos'
 import { MAX_DESCRIPCION } from '../../utils/constantes'
 import { useTipos } from '../../context/TiposContext'
 import { svgIcono } from '../../utils/tipos'
@@ -34,6 +35,7 @@ export default function NuevoReporte() {
   const [localizando, setLocalizando] = useState(false)
   const [tipo, setTipo] = useState('')
   const [descripcion, setDescripcion] = useState('')
+  const [fotos, setFotos] = useState([])
   const [errores, setErrores] = useState({})
   const [guardando, setGuardando] = useState(false)
   const [existentes, setExistentes] = useState([])
@@ -170,15 +172,25 @@ export default function NuevoReporte() {
   const crear = async () => {
     setGuardando(true)
     try {
-      await reportesApi.crear({
+      const creado = await reportesApi.crear({
         tipo,
         descripcion: descripcion.trim(),
         latitud: posicion.lat,
         longitud: posicion.lng,
         direccion: direccion || null,
       })
+      // Las fotos se suben una por una después de crear el reporte
+      let fallidas = 0
+      for (const f of fotos) {
+        try {
+          await fotosApi.subirAntes(creado.id, f.blob)
+        } catch {
+          fallidas++
+        }
+      }
+      if (fallidas) toast.error(`El reporte se creó, pero ${fallidas === 1 ? 'una foto no se pudo subir' : `${fallidas} fotos no se pudieron subir`}.`)
       toast.success('Reporte creado. Te avisaremos de cada cambio en "Mis reportes".')
-      navigate('/mis-reportes')
+      navigate(`/mis-reportes/${creado.id}`)
     } catch (err) {
       toast.error(mensajeError(err, 'No se pudo crear el reporte'))
     } finally {
@@ -343,6 +355,11 @@ export default function NuevoReporte() {
               {descripcion.length}/{MAX_DESCRIPCION}
             </span>
           </div>
+        </div>
+
+        <div className="mt-6">
+          <p className="etiqueta">Fotos <span className="font-normal text-madera">(opcional)</span></p>
+          <SelectorFotos fotos={fotos} onCambiar={setFotos} ayuda="Hasta 3 fotos de cómo está la falla. Ayudan al municipio a entender el problema." />
         </div>
 
         <button type="submit" className="btn-primario mt-6 w-full" disabled={guardando}>

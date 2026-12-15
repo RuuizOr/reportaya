@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { Landmark, LayoutDashboard, LogOut, Map, Menu, Plus, Shapes, Table2, FileText, Users, X } from 'lucide-react'
 import { rutaInicio, useAuth } from '../context/AuthContext'
 import Logo from './Logo'
+import Campana from './Campana'
 
 const ENLACES = {
   CIUDADANO: [
@@ -67,6 +68,7 @@ export default function Navbar() {
         </nav>
 
         <div className="ml-auto hidden items-center gap-3 md:flex">
+          <Campana />
           <span className="text-sm text-white/70">{usuario?.nombre}</span>
           <button onClick={salir} className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-white/65 hover:bg-white/10 hover:text-white">
             <LogOut size={16} />
@@ -74,8 +76,11 @@ export default function Navbar() {
           </button>
         </div>
 
+        <div className="ml-auto md:hidden">
+          <Campana onNavegar={() => setAbierto(false)} />
+        </div>
         <button
-          className="ml-auto rounded-lg p-2 text-white/80 hover:bg-white/10 md:hidden"
+          className="rounded-lg p-2 text-white/80 hover:bg-white/10 md:hidden"
           onClick={() => setAbierto((v) => !v)}
           aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'}
           aria-expanded={abierto}

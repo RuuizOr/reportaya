@@ -18,13 +18,38 @@ export const reportesApi = {
   historial: (id) => api.get(`/reportes/${id}/historial`).then((r) => r.data),
   votar: (id) => api.post(`/reportes/${id}/votos`).then((r) => r.data),
   quitarVoto: (id) => api.delete(`/reportes/${id}/votos`).then((r) => r.data),
+  // { quedoBien: true|false, comentario }
+  calificar: (id, datos) => api.post(`/reportes/${id}/calificacion`, datos).then((r) => r.data),
 }
 
 export const municipioApi = {
   reportes: (filtros) => api.get('/municipio/reportes', { params: limpiar(filtros) }).then((r) => r.data),
   cambiarEstado: (id, datos) => api.patch(`/municipio/reportes/${id}/estado`, datos).then((r) => r.data),
+  // "Este reporte no le corresponde a mi municipio"
+  solicitarReasignacion: (id, motivo) => api.post(`/municipio/reportes/${id}/reasignacion`, { motivo }).then((r) => r.data),
   // municipio: solo lo toma en cuenta el SuperAdmin; una cuenta del municipio siempre ve el suyo
   estadisticas: (municipio) => api.get('/municipio/estadisticas', { params: limpiar({ municipio }) }).then((r) => r.data),
+}
+
+// Fotos: se mandan como multipart (campo "foto"), una por petición
+const subirFoto = (url, archivo) => {
+  const datos = new FormData()
+  datos.append('foto', archivo, 'foto.jpg')
+  return api.post(url, datos, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 }).then((r) => r.data)
+}
+
+export const fotosApi = {
+  listar: (reporteId) => api.get(`/reportes/${reporteId}/fotos`).then((r) => r.data),
+  subirAntes: (reporteId, archivo) => subirFoto(`/reportes/${reporteId}/fotos`, archivo),
+  subirDespues: (reporteId, archivo) => subirFoto(`/municipio/reportes/${reporteId}/fotos`, archivo),
+  // La imagen requiere el token, por eso se pide como blob y no con <img src>
+  imagen: (id) => api.get(`/fotos/${id}`, { responseType: 'blob' }).then((r) => r.data),
+}
+
+export const notificacionesApi = {
+  listar: () => api.get('/notificaciones').then((r) => r.data),
+  marcarLeida: (id) => api.patch(`/notificaciones/${id}/leida`),
+  marcarTodas: () => api.post('/notificaciones/leidas'),
 }
 
 export const municipiosApi = {
@@ -48,4 +73,7 @@ export const adminApi = {
   editarUsuario: (id, datos) => api.put(`/admin/usuarios/${id}`, datos).then((r) => r.data),
   activarUsuario: (id, activo) => api.patch(`/admin/usuarios/${id}/activo`, { activo }).then((r) => r.data),
   municipios: () => api.get('/admin/municipios').then((r) => r.data),
+  reasignar: (id, municipioId, comentario) =>
+    api.patch(`/admin/reportes/${id}/municipio`, { municipioId, comentario }).then((r) => r.data),
+  descartarReasignacion: (id) => api.delete(`/admin/reportes/${id}/reasignacion`).then((r) => r.data),
 }
