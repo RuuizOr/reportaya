@@ -19,10 +19,12 @@ public interface ReporteRepository extends JpaRepository<Reporte, Long>, JpaSpec
             SELECT r FROM Reporte r
             WHERE (:tipo IS NULL OR r.tipo = :tipo)
               AND (:estado IS NULL OR r.estado = :estado)
+              AND (:municipioId IS NULL OR r.municipio.id = :municipioId)
             ORDER BY r.fechaCreacion DESC
             """)
     List<Reporte> buscarParaMapa(@Param("tipo") String tipo,
-                                 @Param("estado") EstadoReporte estado);
+                                 @Param("estado") EstadoReporte estado,
+                                 @Param("municipioId") Long municipioId);
 
     @EntityGraph(attributePaths = "usuario")
     Optional<Reporte> findWithUsuarioById(Long id);
@@ -55,6 +57,15 @@ public interface ReporteRepository extends JpaRepository<Reporte, Long>, JpaSpec
     List<Object[]> contarPorUsuario();
 
     boolean existsByTipo(String tipo);
+
+    // Reportes viejos que todavía no tienen municipio (se asignan al arrancar)
+    List<Reporte> findByMunicipioIsNull();
+
+    // Resumen por municipio y estado para el SuperAdmin: [municipioId, estado, total]
+    @Query("SELECT r.municipio.id, r.estado, COUNT(r) FROM Reporte r WHERE r.municipio IS NOT NULL GROUP BY r.municipio.id, r.estado")
+    List<Object[]> contarPorMunicipioYEstado();
+
+    long countByMunicipioIsNull();
 
     // Cuántos reportes tiene cada tipo: [codigo, total]
     @Query("SELECT r.tipo, COUNT(r) FROM Reporte r GROUP BY r.tipo")

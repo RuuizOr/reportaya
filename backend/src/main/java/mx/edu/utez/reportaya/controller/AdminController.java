@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import mx.edu.utez.reportaya.dto.*;
 import mx.edu.utez.reportaya.entity.Rol;
 import mx.edu.utez.reportaya.service.AdminUsuarioService;
+import mx.edu.utez.reportaya.service.ResumenMunicipiosService;
 import mx.edu.utez.reportaya.service.TipoIncidenciaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,7 @@ public class AdminController {
 
     private final TipoIncidenciaService tipoService;
     private final AdminUsuarioService usuarioService;
+    private final ResumenMunicipiosService resumenMunicipios;
 
     // ===== Tipos de incidencia =====
 
@@ -70,5 +72,13 @@ public class AdminController {
     @PatchMapping("/usuarios/{id}/activo")
     public UsuarioResponse activoUsuario(@PathVariable("id") Long id, @Valid @RequestBody ActivoRequest req) {
         return usuarioService.cambiarActivo(id, req.activo());
+    }
+
+    // ===== Municipios =====
+
+    // Los 36 municipios con su cuenta y el conteo de reportes por estado
+    @GetMapping("/municipios")
+    public List<MunicipioResumenResponse> municipios() {
+        return resumenMunicipios.listar();
     }
 }

@@ -36,6 +36,11 @@ public class Usuario {
     @Column(nullable = false, length = 20)
     private Rol rol;
 
+    // Solo para cuentas MUNICIPIO: el municipio cuyos reportes atiende
+    @ManyToOne
+    @JoinColumn(name = "municipio_id")
+    private Municipio municipio;
+
     // null se considera activo (usuarios creados antes de que existiera esta columna)
     @Column
     private Boolean activo = true;

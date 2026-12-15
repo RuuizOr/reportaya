@@ -4,10 +4,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import mx.edu.utez.reportaya.entity.*;
 import mx.edu.utez.reportaya.repository.HistorialEstadoRepository;
+import mx.edu.utez.reportaya.repository.MunicipioRepository;
 import mx.edu.utez.reportaya.repository.ReporteRepository;
 import mx.edu.utez.reportaya.repository.TipoIncidenciaRepository;
 import mx.edu.utez.reportaya.repository.UsuarioRepository;
 import mx.edu.utez.reportaya.repository.VotoRepository;
+import mx.edu.utez.reportaya.service.CatalogoMunicipiosService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
@@ -22,14 +24,14 @@ import java.util.List;
 /**
  * Datos iniciales al arrancar la aplicación:
  * - Los 3 tipos de incidencia base se crean si el catálogo está vacío.
- * - Las cuentas del SuperAdmin y del municipio se crean siempre que no existan
- *   (no se pueden registrar desde la web).
+ * - Las cuentas del SuperAdmin y del municipio de Cuernavaca se crean siempre que no existan
+ *   (no se pueden registrar desde la web). Las de los demás municipios las crea el SuperAdmin.
  * - Los datos de prueba (ciudadanos, reportes, votos e historial) solo se cargan si
  *   app.seed.enabled=true y todavía no existen. En prod se deja en false.
  */
 @Slf4j
 @Component
-@Order(2)
+@Order(3)
 @RequiredArgsConstructor
 public class DataSeeder implements CommandLineRunner {
 
@@ -44,6 +46,8 @@ public class DataSeeder implements CommandLineRunner {
     private final VotoRepository votoRepository;
     private final HistorialEstadoRepository historialRepository;
     private final PasswordEncoder passwordEncoder;
+    private final MunicipioRepository municipioRepository;
+    private final CatalogoMunicipiosService catalogo;
 
     @Value("${app.seed.enabled:true}")
     private boolean seedEnabled;
@@ -73,8 +77,11 @@ public class DataSeeder implements CommandLineRunner {
         // ===== Cuenta del municipio (siempre) =====
         Usuario municipio = usuarioRepository.findByCorreoIgnoreCase(CORREO_MUNICIPIO)
                 .orElseGet(() -> {
-                    log.info("Creando la cuenta del municipio...");
-                    return usuario("Municipio de Cuernavaca", CORREO_MUNICIPIO, "Municipio123", Rol.MUNICIPIO);
+                    log.info("Creando la cuenta del municipio de Cuernavaca...");
+                    Usuario u = new Usuario("Municipio de Cuernavaca", CORREO_MUNICIPIO,
+                            passwordEncoder.encode("Municipio123"), Rol.MUNICIPIO);
+                    u.setMunicipio(municipioRepository.findByClave(InicializadorMunicipios.CLAVE_CUERNAVACA).orElseThrow());
+                    return usuarioRepository.save(u);
                 });
 
         // ===== Datos de prueba (solo si están habilitados y no se han cargado) =====
@@ -93,7 +100,7 @@ public class DataSeeder implements CommandLineRunner {
             ciudadanos.add(usuario(vecinos[i], "vecino" + (i + 1) + "@correo.com", "Vecino123", Rol.CIUDADANO));
         }
 
-        // ===== Reportes repartidos en Cuernavaca =====
+        // ===== Reportes: la mayoría en Cuernavaca y algunos en otros municipios =====
         List<Semilla> semillas = List.of(
                 new Semilla("BACHE", "Bache profundo en el carril derecho, ya dañó las llantas de varios autos.",
                         18.91862, -99.23472, "Av. Morelos 210, Centro, Cuernavaca", EstadoReporte.PENDIENTE, 0, 7, 3),
@@ -124,7 +131,14 @@ public class DataSeeder implements CommandLineRunner {
                 new Semilla("BACHE", "Bache en el acceso al estacionamiento, raspa la parte baja de los autos.",
                         18.98000, -99.24000, "Av. Universidad 1001, Chamilpa, Cuernavaca", EstadoReporte.EN_PROCESO, 3, 1, 10),
                 new Semilla("FUGA_AGUA", "Pequeña fuga junto al jardín que dejó la tierra lodosa.",
-                        18.92030, -99.23380, "Calle Hidalgo 15, Centro, Cuernavaca", EstadoReporte.RESUELTO, 4, 0, 35)
+                        18.92030, -99.23380, "Calle Hidalgo 15, Centro, Cuernavaca", EstadoReporte.RESUELTO, 4, 0, 35),
+                // Otros municipios: solo los ve la cuenta de cada municipio (y el SuperAdmin)
+                new Semilla("BACHE", "Bache enorme frente al mercado, los camiones lo esquivan invadiendo el otro carril.",
+                        18.88150, -99.17700, "Av. Cuauhnáhuac, Centro, Jiutepec", EstadoReporte.PENDIENTE, 5, 3, 2),
+                new Semilla("LUMINARIA", "La calle completa está sin luz desde hace una semana.",
+                        18.81200, -98.95400, "Calle Galeana, Centro, Cuautla", EstadoReporte.PENDIENTE, 6, 2, 7),
+                new Semilla("FUGA_AGUA", "Fuga en la tubería principal, el agua corre por toda la calle.",
+                        18.85460, -99.22650, "Calle Emiliano Zapata, Centro, Temixco", EstadoReporte.PENDIENTE, 7, 1, 3)
         );
 
         LocalDateTime ahora = LocalDateTime.now();
@@ -143,6 +157,7 @@ public class DataSeeder implements CommandLineRunner {
             r.setFechaCreacion(creado);
             r.setFechaActualizacion(creado);
             r.setUsuario(autor);
+            r.setMunicipio(catalogo.ubicar(s.lat(), s.lng()).orElse(null));
             r.setTotalVotos(0);
             r = reporteRepository.save(r);
 

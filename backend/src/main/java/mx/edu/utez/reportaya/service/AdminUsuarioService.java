@@ -3,6 +3,7 @@ package mx.edu.utez.reportaya.service;
 import lombok.RequiredArgsConstructor;
 import mx.edu.utez.reportaya.dto.UsuarioMunicipioRequest;
 import mx.edu.utez.reportaya.dto.UsuarioResponse;
+import mx.edu.utez.reportaya.entity.Municipio;
 import mx.edu.utez.reportaya.entity.Rol;
 import mx.edu.utez.reportaya.entity.Usuario;
 import mx.edu.utez.reportaya.exception.ApiException;
@@ -30,6 +31,7 @@ public class AdminUsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final ReporteRepository reporteRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CatalogoMunicipiosService municipios;
 
     @Transactional(readOnly = true)
     public List<UsuarioResponse> listar(Rol rol) {
@@ -52,7 +54,9 @@ public class AdminUsuarioService {
             throw ApiException.conflicto("Ya existe una cuenta con ese correo");
         }
         validarPassword(req.password(), true);
+        Municipio municipio = municipioLibre(req.municipioId(), null);
         Usuario u = new Usuario(req.nombre().trim(), correo, passwordEncoder.encode(req.password()), Rol.MUNICIPIO);
+        u.setMunicipio(municipio);
         return UsuarioResponse.from(usuarioRepository.save(u));
     }
 
@@ -62,6 +66,9 @@ public class AdminUsuarioService {
         String correo = req.correo().trim().toLowerCase(Locale.ROOT);
         if (usuarioRepository.existsByCorreoIgnoreCaseAndIdNot(correo, id)) {
             throw ApiException.conflicto("Ya existe una cuenta con ese correo");
+        }
+        if (u.getRol() == Rol.MUNICIPIO) {
+            u.setMunicipio(municipioLibre(req.municipioId(), u.getId()));
         }
         u.setNombre(req.nombre().trim());
         u.setCorreo(correo);
@@ -76,6 +83,24 @@ public class AdminUsuarioService {
         Usuario u = buscar(id);
         u.setActivo(activo);
         return UsuarioResponse.from(u);
+    }
+
+    /**
+     * Cada municipio tiene una sola cuenta: valida que el municipio exista
+     * y que no esté asignado a otra cuenta (distinta de idActual).
+     */
+    private Municipio municipioLibre(Long municipioId, Long idActual) {
+        if (municipioId == null) {
+            throw ApiException.peticionInvalida("Elige el municipio de la cuenta");
+        }
+        Municipio m = municipios.buscar(municipioId);
+        usuarioRepository.findFirstByRolAndMunicipioId(Rol.MUNICIPIO, municipioId)
+                .filter(otra -> !otra.getId().equals(idActual))
+                .ifPresent(otra -> {
+                    throw ApiException.conflicto(m.getNombre() + " ya tiene una cuenta (" + otra.getCorreo()
+                            + "). Edita esa cuenta en lugar de crear otra");
+                });
+        return m;
     }
 
     // Desde este panel no se tocan las cuentas de SuperAdmin

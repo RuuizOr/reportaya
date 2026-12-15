@@ -16,4 +16,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     boolean existsByCorreoIgnoreCaseAndIdNot(String correo, Long id);
 
     List<Usuario> findByRolOrderByNombreAsc(Rol rol);
+
+    // Cuenta municipal ya asignada a un municipio (solo puede haber una por municipio)
+    Optional<Usuario> findFirstByRolAndMunicipioId(Rol rol, Long municipioId);
+
+    List<Usuario> findByRolAndMunicipioIsNull(Rol rol);
 }

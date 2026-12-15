@@ -19,7 +19,9 @@ public record ReporteResponse(
         Long autorId,
         String autorNombre,
         boolean esMio,
-        boolean votadoPorMi
+        boolean votadoPorMi,
+        Long municipioId,
+        String municipioNombre
 ) {
     // Debe llamarse dentro de una transacción (el autor es LAZY)
     public static ReporteResponse from(Reporte r, Long usuarioActualId, boolean votadoPorMi) {
@@ -28,7 +30,9 @@ public record ReporteResponse(
                 r.getId(), r.getTipo(), r.getDescripcion(), r.getLatitud(), r.getLongitud(),
                 r.getDireccion(), r.getEstado(), r.getTotalVotos(), r.getFechaCreacion(),
                 r.getFechaActualizacion(), autorId, r.getUsuario().getNombre(),
-                autorId.equals(usuarioActualId), votadoPorMi
+                autorId.equals(usuarioActualId), votadoPorMi,
+                r.getMunicipio() == null ? null : r.getMunicipio().getId(),
+                r.getMunicipio() == null ? null : r.getMunicipio().getNombre()
         );
     }
 }

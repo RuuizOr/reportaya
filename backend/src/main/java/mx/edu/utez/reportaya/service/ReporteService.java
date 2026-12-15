@@ -6,6 +6,7 @@ import mx.edu.utez.reportaya.dto.ReporteCercanoResponse;
 import mx.edu.utez.reportaya.dto.ReporteRequest;
 import mx.edu.utez.reportaya.dto.ReporteResponse;
 import mx.edu.utez.reportaya.entity.EstadoReporte;
+import mx.edu.utez.reportaya.entity.Municipio;
 import mx.edu.utez.reportaya.entity.Reporte;
 import mx.edu.utez.reportaya.entity.Usuario;
 import mx.edu.utez.reportaya.exception.ApiException;
@@ -32,12 +33,15 @@ public class ReporteService {
     private final HistorialEstadoRepository historialRepository;
     private final UsuarioActualService usuarioActualService;
     private final TipoIncidenciaService tipoService;
+    private final CatalogoMunicipiosService municipios;
+    private final AlcanceMunicipal alcance;
 
     @Transactional(readOnly = true)
-    public List<ReporteResponse> listarParaMapa(String tipo, EstadoReporte estado) {
+    public List<ReporteResponse> listarParaMapa(String tipo, EstadoReporte estado, Long municipioId) {
         Usuario actual = usuarioActualService.obtener();
+        Long municipio = alcance.municipioPara(actual, municipioId);
         Set<Long> votados = new HashSet<>(votoRepository.findReporteIdsByUsuarioId(actual.getId()));
-        return reporteRepository.buscarParaMapa(tipo, estado).stream()
+        return reporteRepository.buscarParaMapa(tipo, estado, municipio).stream()
                 .map(r -> ReporteResponse.from(r, actual.getId(), votados.contains(r.getId())))
                 .toList();
     }
@@ -46,6 +50,7 @@ public class ReporteService {
     public ReporteResponse obtenerDetalle(Long id) {
         Usuario actual = usuarioActualService.obtener();
         Reporte r = buscar(id);
+        alcance.verificar(actual, r);
         boolean votado = votoRepository.existsByUsuarioIdAndReporteId(actual.getId(), id);
         return ReporteResponse.from(r, actual.getId(), votado);
     }
@@ -82,6 +87,8 @@ public class ReporteService {
     public ReporteResponse crear(ReporteRequest req) {
         Usuario actual = usuarioActualService.obtener();
         tipoService.validarParaNuevoReporte(req.tipo());
+        // El municipio sale de las coordenadas (límites oficiales), no de lo que diga el cliente
+        Municipio municipio = municipios.ubicarObligatorio(req.latitud(), req.longitud());
 
         Reporte r = new Reporte();
         r.setTipo(req.tipo());
@@ -93,6 +100,7 @@ public class ReporteService {
         r.setEstado(EstadoReporte.PENDIENTE);
         r.setTotalVotos(0);
         r.setUsuario(actual);
+        r.setMunicipio(municipio);
 
         return ReporteResponse.from(reporteRepository.save(r), actual.getId(), false);
     }
@@ -107,9 +115,7 @@ public class ReporteService {
 
     @Transactional(readOnly = true)
     public List<HistorialResponse> historial(Long reporteId) {
-        if (!reporteRepository.existsById(reporteId)) {
-            throw ApiException.noEncontrado("El reporte no existe");
-        }
+        alcance.verificar(usuarioActualService.obtener(), buscar(reporteId));
         return historialRepository.findByReporteIdOrderByFechaAsc(reporteId).stream()
                 .map(HistorialResponse::from)
                 .toList();

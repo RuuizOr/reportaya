@@ -5,7 +5,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Alta y edición de usuarios del municipio.
+ * Alta y edición de usuarios desde el panel del SuperAdmin.
+ * Cada cuenta del municipio pertenece a uno de los 36 municipios (uno por cuenta).
  * La contraseña es obligatoria al crear; al editar, si viene vacía no se cambia.
  */
 public record UsuarioMunicipioRequest(
@@ -19,6 +20,9 @@ public record UsuarioMunicipioRequest(
         String correo,
 
         @Size(max = 64, message = "La contraseña no puede pasar de 64 caracteres")
-        String password
+        String password,
+
+        // Obligatorio para cuentas del municipio; se ignora en ciudadanos
+        Long municipioId
 ) {
 }

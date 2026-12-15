@@ -7,6 +7,9 @@ public record AuthResponse(
         Long id,
         String nombre,
         String correo,
-        Rol rol
+        Rol rol,
+        // Solo cuentas MUNICIPIO
+        Long municipioId,
+        String municipioNombre
 ) {
 }

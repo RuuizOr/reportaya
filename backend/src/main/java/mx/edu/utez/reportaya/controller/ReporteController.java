@@ -20,11 +20,13 @@ public class ReporteController {
     private final ReporteService reporteService;
     private final VotoService votoService;
 
-    // GET /api/reportes?tipo=&estado=
+    // GET /api/reportes?tipo=&estado=&municipio=
+    // Una cuenta MUNICIPIO siempre recibe solo los de su municipio.
     @GetMapping
     public List<ReporteResponse> listar(@RequestParam(name = "tipo", required = false) String tipo,
-                                        @RequestParam(name = "estado", required = false) EstadoReporte estado) {
-        return reporteService.listarParaMapa(tipo == null || tipo.isBlank() ? null : tipo, estado);
+                                        @RequestParam(name = "estado", required = false) EstadoReporte estado,
+                                        @RequestParam(name = "municipio", required = false) Long municipio) {
+        return reporteService.listarParaMapa(tipo == null || tipo.isBlank() ? null : tipo, estado, municipio);
     }
 
     // GET /api/reportes/cercanos?lat=&lng=&tipo=

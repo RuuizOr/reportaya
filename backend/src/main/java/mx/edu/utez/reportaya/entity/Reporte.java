@@ -10,7 +10,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "reportes", indexes = {
         @Index(name = "idx_reporte_tipo_estado", columnList = "tipo, estado"),
-        @Index(name = "idx_reporte_votos", columnList = "total_votos")
+        @Index(name = "idx_reporte_votos", columnList = "total_votos"),
+        @Index(name = "idx_reporte_municipio_estado", columnList = "municipio_id, estado")
 })
 @Getter
 @Setter
@@ -50,6 +51,12 @@ public class Reporte {
 
     @Column(name = "fecha_actualizacion", nullable = false)
     private LocalDateTime fechaActualizacion;
+
+    // Municipio al que pertenece la ubicación. Lo asigna el backend con las coordenadas,
+    // nunca el ciudadano. Solo puede ser null en reportes viejos fuera de Morelos.
+    @ManyToOne
+    @JoinColumn(name = "municipio_id")
+    private Municipio municipio;
 
     // Autor del reporte
     @ManyToOne(fetch = FetchType.LAZY, optional = false)

@@ -43,6 +43,8 @@ public class AuthService {
         if (!u.estaActivo()) {
             throw ApiException.prohibido("Tu cuenta está desactivada. Contacta al administrador");
         }
-        return new AuthResponse(jwtService.generarToken(u), u.getId(), u.getNombre(), u.getCorreo(), u.getRol());
+        return new AuthResponse(jwtService.generarToken(u), u.getId(), u.getNombre(), u.getCorreo(), u.getRol(),
+                u.getMunicipio() == null ? null : u.getMunicipio().getId(),
+                u.getMunicipio() == null ? null : u.getMunicipio().getNombre());
     }
 }

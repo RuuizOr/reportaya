@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import mx.edu.utez.reportaya.dto.CambioEstadoRequest;
 import mx.edu.utez.reportaya.dto.EstadisticasResponse;
 import mx.edu.utez.reportaya.dto.HistorialResponse;
+import mx.edu.utez.reportaya.dto.MunicipioResponse;
 import mx.edu.utez.reportaya.dto.PaginaResponse;
 import mx.edu.utez.reportaya.dto.ReporteResponse;
 import mx.edu.utez.reportaya.entity.*;
@@ -37,15 +38,19 @@ public class MunicipioService {
     private final HistorialEstadoRepository historialRepository;
     private final UsuarioActualService usuarioActualService;
     private final TipoIncidenciaRepository tipoRepository;
+    private final AlcanceMunicipal alcance;
+    private final CatalogoMunicipiosService municipios;
 
     /**
      * Tabla paginada del panel. Todos los filtros son opcionales.
      * orden: "votos" (por defecto, más prioritarios primero) o "fecha" (más recientes primero).
+     * municipioId: solo lo usa el SuperAdmin; una cuenta MUNICIPIO siempre ve el suyo.
      */
     @Transactional(readOnly = true)
-    public PaginaResponse<ReporteResponse> listar(String tipo, EstadoReporte estado,
+    public PaginaResponse<ReporteResponse> listar(Long municipioId, String tipo, EstadoReporte estado,
                                                   LocalDate desde, LocalDate hasta, String q,
                                                   String orden, int page, int size) {
+        Long municipio = alcance.municipioPara(usuarioActualService.obtener(), municipioId);
         if (desde != null && hasta != null && desde.isAfter(hasta)) {
             throw ApiException.peticionInvalida("La fecha 'desde' no puede ser posterior a 'hasta'");
         }
@@ -59,6 +64,9 @@ public class MunicipioService {
 
         Specification<Reporte> spec = (root, query, cb) -> {
             List<Predicate> filtros = new ArrayList<>();
+            if (municipio != null) {
+                filtros.add(cb.equal(root.get("municipio").get("id"), municipio));
+            }
             if (tipo != null && !tipo.isBlank()) {
                 filtros.add(cb.equal(root.get("tipo"), tipo));
             }
@@ -92,6 +100,7 @@ public class MunicipioService {
         Usuario municipio = usuarioActualService.obtener();
         Reporte r = reporteRepository.findById(reporteId)
                 .orElseThrow(() -> ApiException.noEncontrado("El reporte no existe"));
+        alcance.verificar(municipio, r);
 
         EstadoReporte anterior = r.getEstado();
         if (anterior == EstadoReporte.RESUELTO) {
@@ -121,17 +130,30 @@ public class MunicipioService {
     }
 
     @Transactional(readOnly = true)
-    public EstadisticasResponse estadisticas() {
+    public EstadisticasResponse estadisticas(Long municipioId) {
+        Long municipio = alcance.municipioPara(usuarioActualService.obtener(), municipioId);
         Map<String, Long> porTipo = new LinkedHashMap<>();
         for (TipoIncidencia t : tipoRepository.findAllByOrderByNombreAsc()) {
-            porTipo.put(t.getCodigo(), reporteRepository.countByTipo(t.getCodigo()));
+            porTipo.put(t.getCodigo(), contar(municipio, "tipo", t.getCodigo()));
         }
         return new EstadisticasResponse(
-                reporteRepository.count(),
-                reporteRepository.countByEstado(EstadoReporte.PENDIENTE),
-                reporteRepository.countByEstado(EstadoReporte.EN_PROCESO),
-                reporteRepository.countByEstado(EstadoReporte.RESUELTO),
-                porTipo
+                contar(municipio, null, null),
+                contar(municipio, "estado", EstadoReporte.PENDIENTE),
+                contar(municipio, "estado", EstadoReporte.EN_PROCESO),
+                contar(municipio, "estado", EstadoReporte.RESUELTO),
+                porTipo,
+                municipio == null ? null : MunicipioResponse.from(municipios.buscar(municipio))
         );
+    }
+
+    // Cuenta reportes del municipio (o de todos) con un filtro opcional campo = valor
+    private long contar(Long municipio, String campo, Object valor) {
+        Specification<Reporte> spec = (root, query, cb) -> {
+            List<Predicate> filtros = new ArrayList<>();
+            if (municipio != null) filtros.add(cb.equal(root.get("municipio").get("id"), municipio));
+            if (campo != null) filtros.add(cb.equal(root.get(campo), valor));
+            return cb.and(filtros.toArray(new Predicate[0]));
+        };
+        return reporteRepository.count(spec);
     }
 }

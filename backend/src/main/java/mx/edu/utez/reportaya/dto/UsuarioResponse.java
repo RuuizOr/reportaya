@@ -15,7 +15,9 @@ public record UsuarioResponse(
         Rol rol,
         boolean activo,
         LocalDateTime fechaRegistro,
-        Long totalReportes
+        Long totalReportes,
+        Long municipioId,
+        String municipioNombre
 ) {
     public static UsuarioResponse from(Usuario u) {
         return from(u, null);
@@ -23,6 +25,8 @@ public record UsuarioResponse(
 
     public static UsuarioResponse from(Usuario u, Long totalReportes) {
         return new UsuarioResponse(u.getId(), u.getNombre(), u.getCorreo(), u.getRol(), u.estaActivo(),
-                u.getFechaRegistro(), totalReportes);
+                u.getFechaRegistro(), totalReportes,
+                u.getMunicipio() == null ? null : u.getMunicipio().getId(),
+                u.getMunicipio() == null ? null : u.getMunicipio().getNombre());
     }
 }

@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 
-// Todas las rutas requieren el rol MUNICIPIO (ver SecurityConfig)
+// Rutas del panel: rol MUNICIPIO (solo su municipio) o SUPERADMIN (todos; ver SecurityConfig)
 @RestController
 @RequestMapping("/api/municipio")
 @RequiredArgsConstructor
@@ -18,9 +18,11 @@ public class MunicipioController {
 
     private final MunicipioService municipioService;
 
-    // GET /api/municipio/reportes?tipo=&estado=&desde=&hasta=&q=&orden=&page=&size=
+    // GET /api/municipio/reportes?municipio=&tipo=&estado=&desde=&hasta=&q=&orden=&page=&size=
+    // "municipio" solo lo toma en cuenta el SuperAdmin
     @GetMapping("/reportes")
     public PaginaResponse<ReporteResponse> reportes(
+            @RequestParam(name = "municipio", required = false) Long municipio,
             @RequestParam(name = "tipo", required = false) String tipo,
             @RequestParam(name = "estado", required = false) EstadoReporte estado,
             @RequestParam(name = "desde", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
@@ -29,7 +31,7 @@ public class MunicipioController {
             @RequestParam(name = "orden", defaultValue = "votos") String orden,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size) {
-        return municipioService.listar(tipo, estado, desde, hasta, q, orden, page, size);
+        return municipioService.listar(municipio, tipo, estado, desde, hasta, q, orden, page, size);
     }
 
     // PATCH /api/municipio/reportes/{id}/estado  body: { estadoNuevo, comentario }
@@ -39,7 +41,7 @@ public class MunicipioController {
     }
 
     @GetMapping("/estadisticas")
-    public EstadisticasResponse estadisticas() {
-        return municipioService.estadisticas();
+    public EstadisticasResponse estadisticas(@RequestParam(name = "municipio", required = false) Long municipio) {
+        return municipioService.estadisticas(municipio);
     }
 }

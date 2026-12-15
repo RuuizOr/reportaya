@@ -7,6 +7,7 @@ public record EstadisticasResponse(
         long pendientes,
         long enProceso,
         long resueltos,
-        Map<String, Long> porTipo  // codigo del tipo -> total
+        Map<String, Long> porTipo,  // codigo del tipo -> total
+        MunicipioResponse municipio // null = todos los municipios (SuperAdmin)
 ) {
 }

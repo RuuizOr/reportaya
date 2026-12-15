@@ -60,8 +60,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/error").permitAll()
                         // Panel del SuperAdmin (catálogos)
                         .requestMatchers("/api/admin/**").hasRole("SUPERADMIN")
-                        // Panel del municipio
-                        .requestMatchers("/api/municipio/**").hasRole("MUNICIPIO")
+                        // Panel del municipio (el SuperAdmin también entra, a todos los municipios)
+                        .requestMatchers("/api/municipio/**").hasAnyRole("MUNICIPIO", "SUPERADMIN")
                         // Acciones exclusivas del ciudadano
                         .requestMatchers(HttpMethod.POST, "/api/reportes").hasRole("CIUDADANO")
                         .requestMatchers("/api/reportes/mios").hasRole("CIUDADANO")
