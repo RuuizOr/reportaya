@@ -67,6 +67,19 @@ public interface ReporteRepository extends JpaRepository<Reporte, Long>, JpaSpec
 
     long countByMunicipioIsNull();
 
+    // Transparencia: solo los campos necesarios para contar (sin autor, dirección ni coordenadas)
+    @Query("SELECT r.municipio.id, r.tipo, r.estado, r.fechaCreacion, r.fechaActualizacion, r.calificacion FROM Reporte r LEFT JOIN r.municipio")
+    List<Object[]> datosPublicos();
+
+    // Transparencia: últimos resueltos [nombre del tipo, municipio, fechaCreacion, fechaActualizacion]
+    @Query("""
+            SELECT COALESCE(t.nombre, r.tipo), COALESCE(m.nombre, 'Sin municipio'), r.fechaCreacion, r.fechaActualizacion
+            FROM Reporte r LEFT JOIN r.municipio m LEFT JOIN TipoIncidencia t ON t.codigo = r.tipo
+            WHERE r.estado = mx.edu.utez.reportaya.entity.EstadoReporte.RESUELTO
+            ORDER BY r.fechaActualizacion DESC
+            """)
+    List<Object[]> resueltosRecientes(org.springframework.data.domain.Pageable pageable);
+
     // Solicitudes de reasignación pendientes por municipio: [municipioId, total]
     @Query("SELECT r.municipio.id, COUNT(r) FROM Reporte r WHERE r.reasignacionSolicitada = true GROUP BY r.municipio.id")
     List<Object[]> contarSolicitudesReasignacion();

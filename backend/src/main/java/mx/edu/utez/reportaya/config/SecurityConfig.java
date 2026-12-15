@@ -58,6 +58,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**", "/error").permitAll()
+                        // Transparencia: datos agregados y límites de los municipios, sin iniciar sesión
+                        .requestMatchers(HttpMethod.GET, "/api/publico/**", "/api/municipios/limites").permitAll()
                         // Panel del SuperAdmin (catálogos)
                         .requestMatchers("/api/admin/**").hasRole("SUPERADMIN")
                         // Panel del municipio (el SuperAdmin también entra, a todos los municipios)
