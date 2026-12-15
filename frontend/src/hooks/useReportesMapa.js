@@ -6,8 +6,9 @@ import { mensajeError } from '../utils/errores'
 /**
  * Carga todos los reportes una vez y filtra en el navegador,
  * así los filtros responden al instante.
+ * municipio: id para pedir solo los de un municipio (lo usa el SuperAdmin).
  */
-export default function useReportesMapa({ estadosIniciales }) {
+export default function useReportesMapa({ estadosIniciales, municipio = null }) {
   const [reportes, setReportes] = useState([])
   const [cargando, setCargando] = useState(true)
   // Se guardan los tipos apagados: un tipo recién creado aparece visible
@@ -18,13 +19,13 @@ export default function useReportesMapa({ estadosIniciales }) {
   const cargar = useCallback(async () => {
     setCargando(true)
     try {
-      setReportes(await reportesApi.listar())
+      setReportes(await reportesApi.listar({ municipio }))
     } catch (e) {
       toast.error(mensajeError(e, 'No se pudieron cargar los reportes'))
     } finally {
       setCargando(false)
     }
-  }, [])
+  }, [municipio])
 
   useEffect(() => {
     cargar()

@@ -11,6 +11,7 @@ import { ESTADOS, TILE_ATTRIBUTION, TILE_URL } from '../../utils/constantes'
 import { formatearFechaHora, textoVotos } from '../../utils/formato'
 import { iconoReporte } from '../../utils/pines'
 import { useTipos } from '../../context/TiposContext'
+import usePanel from '../../hooks/usePanel'
 import { mensajeError } from '../../utils/errores'
 
 function CambioEstado({ reporte, onCambiado }) {
@@ -97,6 +98,7 @@ function CambioEstado({ reporte, onCambiado }) {
 
 export default function ReporteDetalle() {
   const { info } = useTipos()
+  const { base } = usePanel()
   const { id } = useParams()
   const navigate = useNavigate()
   const [reporte, setReporte] = useState(null)
@@ -109,9 +111,9 @@ export default function ReporteDetalle() {
       setHistorial(h)
     } catch (e) {
       toast.error(mensajeError(e, 'No se pudo cargar el reporte'))
-      if (e.response?.status === 404 || e.response?.status === 400) navigate('/panel/reportes', { replace: true })
+      if (e.response?.status === 404 || e.response?.status === 400) navigate(`${base}/reportes`, { replace: true })
     }
-  }, [id, navigate])
+  }, [id, navigate, base])
 
   useEffect(() => {
     cargar()
@@ -132,6 +134,7 @@ export default function ReporteDetalle() {
           <span className="numero text-xs text-madera">Reporte #{reporte.id}</span>
         </div>
         <h1 className="mt-2 text-2xl font-bold">{reporte.direccion}</h1>
+        <p className="mt-1 text-sm text-madera">Municipio de {reporte.municipioNombre || 'fuera de Morelos'}</p>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
           <div className="space-y-6 lg:col-span-3">
@@ -180,7 +183,7 @@ export default function ReporteDetalle() {
           </div>
         </div>
 
-        <Link to="/panel/reportes" className="mt-8 inline-block text-sm font-semibold text-azul hover:underline">
+        <Link to={`${base}/reportes`} className="mt-8 inline-block text-sm font-semibold text-azul hover:underline">
           Ir a la tabla de reportes
         </Link>
       </div>

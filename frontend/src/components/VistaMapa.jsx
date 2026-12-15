@@ -6,9 +6,10 @@ import Leyenda from './Leyenda'
 
 /**
  * Pantalla de mapa completo con panel flotante de filtros y leyenda.
- * La usan el ciudadano (/mapa) y el municipio (/panel/mapa).
+ * La usan el ciudadano (/mapa), el municipio (/panel/mapa) y el SuperAdmin (/admin/mapa).
+ * capas: elementos extra dentro del mapa (límites de municipios, encuadre).
  */
-export default function VistaMapa({ titulo, datos, onVotar, enlaceDetalle, accion }) {
+export default function VistaMapa({ titulo, datos, onVotar, enlaceDetalle, accion, capas }) {
   const [panelAbierto, setPanelAbierto] = useState(false)
   const { visibles, reportes, cargando, tiposOcultos, estados, toggleTipo, toggleEstado, conteos, votando } = datos
 
@@ -39,7 +40,9 @@ export default function VistaMapa({ titulo, datos, onVotar, enlaceDetalle, accio
 
   return (
     <div className="relative min-h-0 flex-1">
-      <MapaReportes reportes={visibles} onVotar={onVotar} votando={votando} enlaceDetalle={enlaceDetalle} />
+      <MapaReportes reportes={visibles} onVotar={onVotar} votando={votando} enlaceDetalle={enlaceDetalle}>
+        {capas}
+      </MapaReportes>
 
       {/* Panel flotante en escritorio */}
       <aside className="panel absolute left-4 top-4 z-[1000] hidden max-h-[calc(100%-2rem)] w-64 overflow-y-auto p-4 shadow-lg md:block">

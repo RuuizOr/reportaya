@@ -10,7 +10,7 @@ export const ESTADOS = {
 
 export const LISTA_ESTADOS = Object.values(ESTADOS)
 
-// Centro por defecto: Cuernavaca, Morelos
+// Centro por defecto del mapa del ciudadano: Cuernavaca, Morelos
 export const CENTRO_MAPA = [18.9242, -99.2216]
 export const ZOOM_MAPA = 13
 

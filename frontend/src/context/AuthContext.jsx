@@ -8,14 +8,17 @@ const AuthContext = createContext(null)
 
 function leerSesion() {
   try {
-    return JSON.parse(localStorage.getItem(CLAVE_SESION)) || null
+    const s = JSON.parse(localStorage.getItem(CLAVE_SESION)) || null
+    // Sesiones de municipio guardadas antes de que existieran los 36 municipios: se pide entrar de nuevo
+    if (s?.rol === 'MUNICIPIO' && !s.municipioId) return null
+    return s
   } catch {
     return null
   }
 }
 
 // Ruta de inicio según el rol
-const INICIO = { MUNICIPIO: '/panel', SUPERADMIN: '/admin/tipos' }
+const INICIO = { MUNICIPIO: '/panel', SUPERADMIN: '/admin/municipios' }
 export const rutaInicio = (rol) => INICIO[rol] || '/mapa'
 
 export function AuthProvider({ children }) {
@@ -23,7 +26,15 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (correo, password) => {
     const data = await authApi.login({ correo, password })
-    const nueva = { token: data.token, id: data.id, nombre: data.nombre, correo: data.correo, rol: data.rol }
+    const nueva = {
+      token: data.token,
+      id: data.id,
+      nombre: data.nombre,
+      correo: data.correo,
+      rol: data.rol,
+      municipioId: data.municipioId,
+      municipioNombre: data.municipioNombre,
+    }
     localStorage.setItem(CLAVE_SESION, JSON.stringify(nueva))
     setSesion(nueva)
     return nueva

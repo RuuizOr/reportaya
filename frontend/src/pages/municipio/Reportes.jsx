@@ -8,15 +8,20 @@ import { EstadoBadge, TipoBadge } from '../../components/Insignias'
 import Paginacion from '../../components/Paginacion'
 import { LISTA_ESTADOS } from '../../utils/constantes'
 import { useTipos } from '../../context/TiposContext'
+import usePanel from '../../hooks/usePanel'
+import useLimites from '../../hooks/useLimites'
 import { formatearFecha } from '../../utils/formato'
 import { mensajeError } from '../../utils/errores'
 
 const TAMANIO = 10
-const CLAVES = ['tipo', 'estado', 'desde', 'hasta', 'q', 'orden']
+// "municipio" solo lo usa el SuperAdmin
+const CLAVES = ['municipio', 'tipo', 'estado', 'desde', 'hasta', 'q', 'orden']
 
 // Los filtros viven en la URL: al regresar del detalle se conservan
 export default function Reportes() {
   const { lista } = useTipos()
+  const { esAdmin, base, municipioPropio } = usePanel()
+  const { limites } = useLimites()
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const [datos, setDatos] = useState(null)
@@ -63,11 +68,32 @@ export default function Reportes() {
   return (
     <div className="overflow-y-auto">
       <div className="mx-auto w-full max-w-6xl px-4 py-8">
-        <h1 className="text-2xl font-bold">Reportes</h1>
-        <p className="mt-1 text-sm text-madera">Por defecto aparecen primero los que tienen más votos.</p>
+        <h1 className="text-2xl font-bold">
+          {esAdmin
+            ? filtros.municipio
+              ? `Reportes de ${limites?.municipios.find((m) => String(m.id) === filtros.municipio)?.nombre ?? '…'}`
+              : 'Reportes de todo Morelos'
+            : `Reportes de ${municipioPropio?.nombre ?? 'tu municipio'}`}
+        </h1>
+        <p className="mt-1 text-sm text-madera">
+          {esAdmin
+            ? 'Todos los municipios. Filtra por uno para ver solo sus reportes.'
+            : 'Solo aparecen los reportes ubicados en tu municipio. Primero los que tienen más votos.'}
+        </p>
 
         {/* Filtros */}
         <div className="panel mt-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-12">
+          {esAdmin && (
+            <select
+              aria-label="Municipio"
+              className="campo sm:col-span-2 lg:col-span-12"
+              value={filtros.municipio}
+              onChange={(e) => actualizar({ municipio: e.target.value })}
+            >
+              <option value="">Los 36 municipios</option>
+              {limites?.municipios.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+            </select>
+          )}
           <div className="relative sm:col-span-2 lg:col-span-4">
             <label htmlFor="q" className="sr-only">Buscar por dirección</label>
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-madera" />
@@ -127,6 +153,7 @@ export default function Reportes() {
                   <tr>
                     <th className="px-4 py-3 font-semibold">Tipo</th>
                     <th className="px-4 py-3 font-semibold">Falla</th>
+                    {esAdmin && <th className="px-4 py-3 font-semibold">Municipio</th>}
                     <th className="px-4 py-3 font-semibold">Estado</th>
                     <th className="px-4 py-3 text-right font-semibold">Votos</th>
                     <th className="px-4 py-3 font-semibold">Reportado</th>
@@ -137,15 +164,16 @@ export default function Reportes() {
                     <tr
                       key={r.id}
                       className="cursor-pointer hover:bg-fondo"
-                      onClick={() => navigate(`/panel/reportes/${r.id}`)}
+                      onClick={() => navigate(`${base}/reportes/${r.id}`)}
                     >
                       <td className="px-4 py-3 align-top"><TipoBadge tipo={r.tipo} /></td>
                       <td className="max-w-md px-4 py-3">
-                        <Link to={`/panel/reportes/${r.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
+                        <Link to={`${base}/reportes/${r.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
                           {r.direccion}
                         </Link>
                         <p className="mt-0.5 line-clamp-1 text-xs text-madera">{r.descripcion}</p>
                       </td>
+                      {esAdmin && <td className="whitespace-nowrap px-4 py-3 align-top">{r.municipioNombre || 'Fuera de Morelos'}</td>}
                       <td className="px-4 py-3 align-top"><EstadoBadge estado={r.estado} /></td>
                       <td className="numero px-4 py-3 text-right align-top font-semibold">{r.totalVotos}</td>
                       <td className="whitespace-nowrap px-4 py-3 align-top text-madera">{formatearFecha(r.fechaCreacion)}</td>

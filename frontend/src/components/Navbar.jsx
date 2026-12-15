@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, LogOut, Map, Menu, Plus, Shapes, Table2, FileText, Users, X } from 'lucide-react'
+import { Landmark, LayoutDashboard, LogOut, Map, Menu, Plus, Shapes, Table2, FileText, Users, X } from 'lucide-react'
 import { rutaInicio, useAuth } from '../context/AuthContext'
 import Logo from './Logo'
 
@@ -16,12 +16,17 @@ const ENLACES = {
     { to: '/panel/mapa', texto: 'Mapa general', icono: Map },
   ],
   SUPERADMIN: [
-    { to: '/admin/tipos', texto: 'Tipos de incidencia', icono: Shapes },
+    { to: '/admin/municipios', texto: 'Municipios', icono: Landmark },
+    { to: '/admin/reportes', texto: 'Reportes', icono: Table2 },
+    { to: '/admin/mapa', texto: 'Mapa', icono: Map },
+    { to: '/admin/tipos', texto: 'Tipos', icono: Shapes },
     { to: '/admin/usuarios', texto: 'Usuarios', icono: Users },
   ],
 }
 
-const ETIQUETA_ROL = { MUNICIPIO: 'Panel municipal', SUPERADMIN: 'Administración' }
+// Etiqueta junto al logo: el municipio de la cuenta, o "Administración"
+const etiquetaRol = (rol, usuario) =>
+  rol === 'MUNICIPIO' ? usuario?.municipioNombre || 'Panel municipal' : rol === 'SUPERADMIN' ? 'Administración' : null
 
 export default function Navbar() {
   const { usuario, rol, logout } = useAuth()
@@ -46,9 +51,9 @@ export default function Navbar() {
           <Logo claro />
         </NavLink>
 
-        {ETIQUETA_ROL[rol] && (
-          <span className="hidden rounded-md border border-arena/40 px-2 py-0.5 text-xs text-arena sm:inline">
-            {ETIQUETA_ROL[rol]}
+        {etiquetaRol(rol, usuario) && (
+          <span className="hidden whitespace-nowrap rounded-md border border-arena/40 px-2 py-0.5 text-xs text-arena sm:inline">
+            {etiquetaRol(rol, usuario)}
           </span>
         )}
 

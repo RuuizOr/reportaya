@@ -15,6 +15,7 @@ import ReporteDetalle from './pages/municipio/ReporteDetalle'
 import MapaGeneral from './pages/municipio/MapaGeneral'
 import AdminTipos from './pages/admin/AdminTipos'
 import AdminUsuarios from './pages/admin/AdminUsuarios'
+import AdminMunicipios from './pages/admin/AdminMunicipios'
 
 function Inicio() {
   const { autenticado, rol } = useAuth()
@@ -50,10 +51,14 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* SuperAdmin: catálogos */}
+      {/* SuperAdmin: todos los municipios y los catálogos */}
       <Route element={<ProtectedRoute rol="SUPERADMIN" />}>
         <Route element={<Layout />}>
-          <Route path="/admin" element={<Navigate to="/admin/tipos" replace />} />
+          <Route path="/admin" element={<Navigate to="/admin/municipios" replace />} />
+          <Route path="/admin/municipios" element={<AdminMunicipios />} />
+          <Route path="/admin/reportes" element={<Reportes />} />
+          <Route path="/admin/reportes/:id" element={<ReporteDetalle />} />
+          <Route path="/admin/mapa" element={<MapaGeneral />} />
           <Route path="/admin/tipos" element={<AdminTipos />} />
           <Route path="/admin/usuarios" element={<AdminUsuarios />} />
         </Route>

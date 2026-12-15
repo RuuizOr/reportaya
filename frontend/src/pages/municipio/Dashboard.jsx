@@ -6,6 +6,7 @@ import { municipioApi } from '../../api/servicios'
 import { Cargando, Vacio } from '../../components/Estados'
 import { TipoBadge } from '../../components/Insignias'
 import { useTipos } from '../../context/TiposContext'
+import usePanel from '../../hooks/usePanel'
 import { mensajeError } from '../../utils/errores'
 import { tiempoRelativo } from '../../utils/formato'
 
@@ -17,6 +18,7 @@ const SEGMENTOS = [
 
 export default function Dashboard() {
   const { lista } = useTipos()
+  const { base } = usePanel()
   const [stats, setStats] = useState(null)
   const [prioritarios, setPrioritarios] = useState(null)
 
@@ -39,8 +41,8 @@ export default function Dashboard() {
   return (
     <div className="overflow-y-auto">
       <div className="mx-auto w-full max-w-6xl px-4 py-8">
-        <h1 className="text-2xl font-bold">Resumen de reportes</h1>
-        <p className="mt-1 text-sm text-madera">Estado general de las fallas reportadas por los vecinos.</p>
+        <h1 className="text-2xl font-bold">Resumen de {stats.municipio?.nombre ?? 'reportes'}</h1>
+        <p className="mt-1 text-sm text-madera">Fallas que los vecinos reportaron dentro de tu municipio.</p>
 
         {/* Total y avance por estado */}
         <section className="panel mt-6 p-6">
@@ -66,7 +68,7 @@ export default function Dashboard() {
             {SEGMENTOS.map((s) => (
               <Link
                 key={s.clave}
-                to={`/panel/reportes?estado=${s.filtro}`}
+                to={`${base}/reportes?estado=${s.filtro}`}
                 className="rounded-lg border border-arena/60 px-4 py-3 transition-colors hover:border-madera"
               >
                 <span className="flex items-center gap-2 text-sm text-madera">
@@ -88,7 +90,7 @@ export default function Dashboard() {
                 const n = stats.porTipo[t.codigo] || 0
                 return (
                   <li key={t.codigo}>
-                    <Link to={`/panel/reportes?tipo=${t.codigo}`} className="group block">
+                    <Link to={`${base}/reportes?tipo=${t.codigo}`} className="group block">
                       <div className="flex items-center justify-between text-sm">
                         <span className="group-hover:underline">{t.nombre}</span>
                         <span className="numero font-semibold">{n}</span>
@@ -107,7 +109,7 @@ export default function Dashboard() {
           <section className="panel lg:col-span-3">
             <div className="flex items-center justify-between px-6 pt-6">
               <h2 className="font-bold">Pendientes con más votos</h2>
-              <Link to="/panel/reportes?estado=PENDIENTE" className="text-sm font-semibold text-azul hover:underline">
+              <Link to={`${base}/reportes?estado=PENDIENTE`} className="text-sm font-semibold text-azul hover:underline">
                 Ver todos
               </Link>
             </div>
@@ -117,7 +119,7 @@ export default function Dashboard() {
               <ul className="mt-3 divide-y divide-arena/50">
                 {prioritarios.map((r) => (
                   <li key={r.id}>
-                    <Link to={`/panel/reportes/${r.id}`} className="flex items-center gap-4 px-6 py-3.5 hover:bg-fondo">
+                    <Link to={`${base}/reportes/${r.id}`} className="flex items-center gap-4 px-6 py-3.5 hover:bg-fondo">
                       <span className="numero flex w-12 shrink-0 items-center gap-1 text-sm font-bold">
                         <ThumbsUp size={14} className="text-madera" />
                         {r.totalVotos}

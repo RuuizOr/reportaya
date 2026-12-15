@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { LoaderCircle, Pencil, Search, UserPlus } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { adminApi } from '../../api/servicios'
@@ -10,9 +11,15 @@ import { formatearFecha } from '../../utils/formato'
 
 const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-function FormUsuario({ usuario, esCiudadano, onGuardar, onCancelar }) {
+// municipios: los 36 con su cuenta (de /admin/municipios), para elegir uno libre
+function FormUsuario({ usuario, esCiudadano, municipios = [], municipioInicial, onGuardar, onCancelar }) {
   const nuevo = !usuario
-  const [form, setForm] = useState({ nombre: usuario?.nombre || '', correo: usuario?.correo || '', password: '' })
+  const [form, setForm] = useState({
+    nombre: usuario?.nombre || '',
+    correo: usuario?.correo || '',
+    password: '',
+    municipioId: String(usuario?.municipioId ?? municipioInicial ?? ''),
+  })
   const [errores, setErrores] = useState({})
   const [guardando, setGuardando] = useState(false)
 
@@ -25,6 +32,7 @@ function FormUsuario({ usuario, esCiudadano, onGuardar, onCancelar }) {
     e.preventDefault()
     const nuevos = {}
     if (!form.nombre.trim()) nuevos.nombre = 'Escribe el nombre'
+    if (!esCiudadano && !form.municipioId) nuevos.municipioId = 'Elige el municipio que atenderá esta cuenta'
     if (!CORREO_VALIDO.test(form.correo.trim())) nuevos.correo = 'Escribe un correo válido'
     if (nuevo && form.password.length < 8) nuevos.password = 'La contraseña debe tener al menos 8 caracteres'
     if (!nuevo && form.password && form.password.length < 8) nuevos.password = 'Si la cambias, usa al menos 8 caracteres'
@@ -33,6 +41,7 @@ function FormUsuario({ usuario, esCiudadano, onGuardar, onCancelar }) {
     setGuardando(true)
     try {
       const datos = { nombre: form.nombre.trim(), correo: form.correo.trim() }
+      if (!esCiudadano) datos.municipioId = Number(form.municipioId)
       if (form.password) datos.password = form.password
       await onGuardar(datos)
     } catch (err) {
@@ -44,14 +53,41 @@ function FormUsuario({ usuario, esCiudadano, onGuardar, onCancelar }) {
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-4">
+      {!esCiudadano && (
+        <div>
+          <label htmlFor="u-municipio" className="etiqueta">Municipio</label>
+          <select
+            id="u-municipio"
+            className={`campo ${errores.municipioId ? 'border-rojo' : ''}`}
+            value={form.municipioId}
+            onChange={(e) => cambiar('municipioId', e.target.value)}
+          >
+            <option value="">Elige uno de los 36 municipios</option>
+            {municipios.map((m) => {
+              // Un municipio con cuenta no se puede elegir, salvo el de esta misma cuenta
+              const ocupado = m.cuenta && m.cuenta.id !== usuario?.id
+              return (
+                <option key={m.id} value={m.id} disabled={!!ocupado}>
+                  {m.nombre}{ocupado ? ` (ya tiene cuenta: ${m.cuenta.correo})` : ''}
+                </option>
+              )
+            })}
+          </select>
+          {errores.municipioId ? (
+            <p className="mt-1 text-xs text-rojo">{errores.municipioId}</p>
+          ) : (
+            <p className="mt-1 text-xs text-madera">La cuenta solo verá los reportes ubicados en este municipio.</p>
+          )}
+        </div>
+      )}
       <div>
         <label htmlFor="u-nombre" className="etiqueta">Nombre</label>
-        <input id="u-nombre" className={`campo ${errores.nombre ? 'border-rojo' : ''}`} maxLength={100} value={form.nombre} onChange={(e) => cambiar('nombre', e.target.value)} placeholder={esCiudadano ? 'Nombre del vecino' : 'Ej. Obras Públicas Cuernavaca'} autoFocus />
+        <input id="u-nombre" className={`campo ${errores.nombre ? 'border-rojo' : ''}`} maxLength={100} value={form.nombre} onChange={(e) => cambiar('nombre', e.target.value)} placeholder={esCiudadano ? 'Nombre del vecino' : 'Ej. Municipio de Jiutepec'} autoFocus />
         {errores.nombre && <p className="mt-1 text-xs text-rojo">{errores.nombre}</p>}
       </div>
       <div>
         <label htmlFor="u-correo" className="etiqueta">Correo</label>
-        <input id="u-correo" type="email" className={`campo ${errores.correo ? 'border-rojo' : ''}`} value={form.correo} onChange={(e) => cambiar('correo', e.target.value)} placeholder={esCiudadano ? 'vecino@correo.com' : 'obras@cuernavaca.gob.mx'} />
+        <input id="u-correo" type="email" className={`campo ${errores.correo ? 'border-rojo' : ''}`} value={form.correo} onChange={(e) => cambiar('correo', e.target.value)} placeholder={esCiudadano ? 'vecino@correo.com' : 'reportes@jiutepec.gob.mx'} />
         {errores.correo && <p className="mt-1 text-xs text-rojo">{errores.correo}</p>}
       </div>
       <div>
@@ -77,7 +113,7 @@ function FormUsuario({ usuario, esCiudadano, onGuardar, onCancelar }) {
 const VISTAS = {
   MUNICIPIO: {
     nombre: 'Municipio',
-    descripcion: 'Cuentas que atienden los reportes. Desactivar una cuenta le quita el acceso sin borrar su historial.',
+    descripcion: 'Una cuenta por municipio: cada una solo ve y atiende los reportes ubicados en su municipio. Desactivarla le quita el acceso sin borrar su historial.',
     vacio: 'Crea una cuenta para que alguien atienda los reportes.',
   },
   CIUDADANO: {
@@ -93,7 +129,29 @@ export default function AdminUsuarios() {
   const [busqueda, setBusqueda] = useState('')
   const [editando, setEditando] = useState(null) // null | 'nuevo' | usuario
   const [ocupado, setOcupado] = useState(null)
+  const [municipios, setMunicipios] = useState([])
+  const [params, setParams] = useSearchParams()
+  const [municipioInicial, setMunicipioInicial] = useState(null)
   const esCiudadano = vista === 'CIUDADANO'
+
+  // Municipios con su cuenta, para el selector del formulario
+  const cargarMunicipios = useCallback(() => {
+    adminApi.municipios().then(setMunicipios).catch(() => setMunicipios([]))
+  }, [])
+
+  useEffect(() => {
+    cargarMunicipios()
+  }, [cargarMunicipios])
+
+  // Desde "Municipios" → "Crear cuenta" llega ?nuevo=<id del municipio>
+  useEffect(() => {
+    const nuevo = params.get('nuevo')
+    if (!nuevo) return
+    setVista('MUNICIPIO')
+    setMunicipioInicial(nuevo)
+    setEditando('nuevo')
+    setParams({}, { replace: true })
+  }, [params, setParams])
 
   const cargar = useCallback(async () => {
     try {
@@ -123,7 +181,8 @@ export default function AdminUsuarios() {
       toast.success('Usuario actualizado')
     }
     setEditando(null)
-    await cargar()
+    setMunicipioInicial(null)
+    await Promise.all([cargar(), cargarMunicipios()])
   }
 
   const alternar = async (u, activo) => {
@@ -203,6 +262,7 @@ export default function AdminUsuarios() {
                   <tr>
                     <th className="px-4 py-3 font-semibold">Nombre</th>
                     <th className="px-4 py-3 font-semibold">Correo</th>
+                    {!esCiudadano && <th className="px-4 py-3 font-semibold">Municipio</th>}
                     {esCiudadano && <th className="px-4 py-3 text-right font-semibold">Reportes</th>}
                     <th className="px-4 py-3 font-semibold">Alta</th>
                     <th className="px-4 py-3 font-semibold">Activo</th>
@@ -214,6 +274,9 @@ export default function AdminUsuarios() {
                     <tr key={u.id} className={u.activo ? '' : 'bg-fondo/40 text-madera'}>
                       <td className="px-4 py-3 font-medium">{u.nombre}</td>
                       <td className="px-4 py-3">{u.correo}</td>
+                      {!esCiudadano && (
+                        <td className="whitespace-nowrap px-4 py-3">{u.municipioNombre || <span className="text-rojo">Sin municipio</span>}</td>
+                      )}
                       {esCiudadano && <td className="numero px-4 py-3 text-right font-semibold">{u.totalReportes ?? 0}</td>}
                       <td className="whitespace-nowrap px-4 py-3 text-madera">{formatearFecha(u.fechaRegistro)}</td>
                       <td className="px-4 py-3">
@@ -241,13 +304,18 @@ export default function AdminUsuarios() {
       <Modal
         abierto={!!editando}
         titulo={editando === 'nuevo' ? 'Nuevo usuario del municipio' : esCiudadano ? 'Editar ciudadano' : 'Editar usuario del municipio'}
-        onCerrar={() => setEditando(null)}
+        onCerrar={() => {
+          setEditando(null)
+          setMunicipioInicial(null)
+        }}
       >
         {editando && (
           <FormUsuario
             key={editando === 'nuevo' ? 'nuevo' : editando.id}
             usuario={editando === 'nuevo' ? null : editando}
             esCiudadano={esCiudadano}
+            municipios={municipios}
+            municipioInicial={municipioInicial}
             onGuardar={guardar}
             onCancelar={() => setEditando(null)}
           />

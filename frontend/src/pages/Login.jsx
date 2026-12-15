@@ -10,7 +10,7 @@ import { mensajeError } from '../utils/errores'
 // Cuentas de demostración (al elegir una se llena el formulario)
 const CUENTAS_PRUEBA = [
   { rol: 'SuperAdmin', correo: 'superadmin@reportaya.com', password: 'Admin12345' },
-  { rol: 'Municipio', correo: 'municipio@reportaya.com', password: 'Municipio123' },
+  { rol: 'Municipio de Cuernavaca', correo: 'municipio@reportaya.com', password: 'Municipio123' },
   { rol: 'Ciudadano', correo: 'ana@correo.com', password: 'Ciudadano123' },
 ]
 
@@ -98,7 +98,7 @@ export default function Login() {
         <div className="w-full max-w-sm">
           <Logo className="mb-10 lg:hidden" />
           <h1 className="text-2xl font-bold">Inicia sesión</h1>
-          <p className="mt-1 text-sm text-madera">Entra para ver el mapa de reportes de Cuernavaca.</p>
+          <p className="mt-1 text-sm text-madera">Entra para ver el mapa de reportes de Morelos.</p>
 
           <form onSubmit={enviar} className="mt-8 space-y-4" noValidate>
             <div>
