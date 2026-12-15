@@ -21,4 +21,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findFirstByRolAndMunicipioId(Rol rol, Long municipioId);
 
     List<Usuario> findByRolAndMunicipioIsNull(Rol rol);
+
+    // Destinatarios de avisos: la cuenta de un municipio, o todos los SuperAdmin
+    List<Usuario> findByRolAndMunicipioId(Rol rol, Long municipioId);
+
+    List<Usuario> findByRol(Rol rol);
 }

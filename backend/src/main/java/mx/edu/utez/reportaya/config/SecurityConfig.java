@@ -66,6 +66,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/reportes").hasRole("CIUDADANO")
                         .requestMatchers("/api/reportes/mios").hasRole("CIUDADANO")
                         .requestMatchers("/api/reportes/*/votos").hasRole("CIUDADANO")
+                        .requestMatchers(HttpMethod.POST, "/api/reportes/*/fotos").hasRole("CIUDADANO")
+                        .requestMatchers(HttpMethod.POST, "/api/reportes/*/calificacion").hasRole("CIUDADANO")
                         // Consulta de reportes: cualquier usuario autenticado
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())

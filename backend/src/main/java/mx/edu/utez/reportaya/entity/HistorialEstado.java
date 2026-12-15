@@ -5,6 +5,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -30,13 +33,19 @@ public class HistorialEstado {
     @Column(name = "estado_nuevo", nullable = false, length = 20)
     private EstadoReporte estadoNuevo;
 
+    // null en movimientos viejos = CAMBIO_ESTADO
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 20)
+    private TipoMovimiento tipo;
+
     @Column(nullable = false, length = 500)
     private String comentario;
 
     @Column(nullable = false)
     private LocalDateTime fecha;
 
-    // Usuario del municipio que hizo el cambio
+    // Quien hizo el movimiento: municipio, SuperAdmin o el vecino (al calificar)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
@@ -44,5 +53,6 @@ public class HistorialEstado {
     @PrePersist
     void prePersist() {
         if (fecha == null) fecha = LocalDateTime.now();
+        if (tipo == null) tipo = TipoMovimiento.CAMBIO_ESTADO;
     }
 }
