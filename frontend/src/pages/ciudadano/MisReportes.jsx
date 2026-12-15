@@ -102,7 +102,12 @@ export default function MisReportes() {
                               {r.descripcion}
                             </p>
                           </td>
-                          <td className="px-4 py-3 align-top"><EstadoBadge estado={r.estado} /></td>
+                          <td className="px-4 py-3 align-top">
+                            <EstadoBadge estado={r.estado} />
+                            {r.estado === 'RESUELTO' && !r.calificacion && (
+                              <span className="mt-1 block text-xs font-semibold text-azul">¿Quedó bien? Califícalo</span>
+                            )}
+                          </td>
                           <td className="whitespace-nowrap px-4 py-3 align-top text-madera">{formatearFecha(r.fechaCreacion)}</td>
                           <td className="whitespace-nowrap px-4 py-3 align-top text-madera">
                             {respondido(r) ? formatearFecha(r.fechaActualizacion) : 'Sin respuesta'}

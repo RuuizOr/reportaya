@@ -15,7 +15,7 @@ import { mensajeError } from '../../utils/errores'
 
 const TAMANIO = 10
 // "municipio" solo lo usa el SuperAdmin
-const CLAVES = ['municipio', 'tipo', 'estado', 'desde', 'hasta', 'q', 'orden']
+const CLAVES = ['municipio', 'reasignacion', 'tipo', 'estado', 'desde', 'hasta', 'q', 'orden']
 
 // Los filtros viven en la URL: al regresar del detalle se conservan
 export default function Reportes() {
@@ -117,7 +117,7 @@ export default function Reportes() {
             <option value="votos">Más votados</option>
             <option value="fecha">Más recientes</option>
           </select>
-          <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-12">
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-12">
             <label className="flex items-center gap-2 text-sm text-madera">
               Desde
               <input type="date" className="campo w-auto py-2" value={filtros.desde} max={filtros.hasta || undefined} onChange={(e) => actualizar({ desde: e.target.value })} />
@@ -126,6 +126,17 @@ export default function Reportes() {
               hasta
               <input type="date" className="campo w-auto py-2" value={filtros.hasta} min={filtros.desde || undefined} onChange={(e) => actualizar({ hasta: e.target.value })} />
             </label>
+            {esAdmin && (
+              <label className="flex items-center gap-2 text-sm text-madera">
+                <input
+                  type="checkbox"
+                  className="accent-azul"
+                  checked={filtros.reasignacion === 'true'}
+                  onChange={(e) => actualizar({ reasignacion: e.target.checked ? 'true' : '' })}
+                />
+                Solo los que piden cambio de municipio
+              </label>
+            )}
             {hayFiltros && (
               <button
                 className="btn-fantasma ml-auto py-2"
@@ -172,6 +183,12 @@ export default function Reportes() {
                           {r.direccion}
                         </Link>
                         <p className="mt-0.5 line-clamp-1 text-xs text-madera">{r.descripcion}</p>
+                        {r.reasignacionSolicitada && (
+                          <span className="mt-1 inline-block rounded bg-ambar/20 px-1.5 py-0.5 text-[11px] font-semibold">Pide cambio de municipio</span>
+                        )}
+                        {r.vecesReabierto > 0 && r.estado !== 'RESUELTO' && (
+                          <span className="ml-1 mt-1 inline-block rounded bg-rojo/10 px-1.5 py-0.5 text-[11px] font-semibold text-rojo-oscuro">Reabierto por el vecino</span>
+                        )}
                       </td>
                       {esAdmin && <td className="whitespace-nowrap px-4 py-3 align-top">{r.municipioNombre || 'Fuera de Morelos'}</td>}
                       <td className="px-4 py-3 align-top"><EstadoBadge estado={r.estado} /></td>

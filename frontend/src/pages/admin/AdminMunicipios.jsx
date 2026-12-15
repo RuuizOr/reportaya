@@ -35,6 +35,7 @@ export default function AdminMunicipios() {
   const maxPendientes = Math.max(0, ...(filas || []).map((f) => f.pendientes))
   const conCuenta = (filas || []).filter((f) => f.cuenta).length
   const totalPendientes = (filas || []).reduce((a, f) => a + f.pendientes, 0)
+  const totalSolicitudes = (filas || []).reduce((a, f) => a + f.solicitudesReasignacion, 0)
   const objetivo = useMemo(() => (limites ? { bounds: limites.estado } : null), [limites])
 
   if (!filas) return <Cargando className="flex-1" />
@@ -51,6 +52,19 @@ export default function AdminMunicipios() {
         <p className="mt-1 text-sm text-madera">
           Cada reporte llega a la cuenta del municipio donde está la falla. Desde aquí ves los 36 y a quién le toca cada uno.
         </p>
+
+        {totalSolicitudes > 0 && (
+          <Link
+            to="/admin/reportes?reasignacion=true"
+            className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-ambar/15 px-5 py-3 text-sm hover:bg-ambar/25"
+          >
+            <span>
+              <span className="numero font-bold">{totalSolicitudes}</span>{' '}
+              {totalSolicitudes === 1 ? 'reporte pide' : 'reportes piden'} cambio de municipio. Revísalos y reasígnalos si corresponde.
+            </span>
+            <span className="font-semibold text-azul">Revisar</span>
+          </Link>
+        )}
 
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
           {/* Mapa: intensidad según reportes pendientes */}
@@ -116,6 +130,15 @@ export default function AdminMunicipios() {
                     <tr key={f.id} className="hover:bg-fondo">
                       <td className="px-4 py-2.5">
                         <Link to={`/admin/reportes?municipio=${f.id}`} className="font-medium hover:underline">{f.nombre}</Link>
+                        {f.solicitudesReasignacion > 0 && (
+                          <Link
+                            to={`/admin/reportes?municipio=${f.id}&reasignacion=true`}
+                            className="ml-2 rounded bg-ambar/20 px-1.5 py-0.5 text-[11px] font-semibold"
+                            title="Reportes que este municipio dice que no le corresponden"
+                          >
+                            {f.solicitudesReasignacion} por reasignar
+                          </Link>
+                        )}
                       </td>
                       <td className="px-4 py-2.5">
                         {f.cuenta ? (
