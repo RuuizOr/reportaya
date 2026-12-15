@@ -8,6 +8,13 @@ Hay tres roles:
 - **Municipio:** una cuenta por cada uno de los 36 municipios de Morelos. Cada una solo ve y atiende los reportes ubicados dentro de su municipio (tabla, mapa y cambio de estado).
 - **SuperAdmin:** ve los reportes de los 36 municipios (con filtro por municipio) y administra en `/admin` los catálogos: tipos de incidencia (nombre, color, ícono, activo) y usuarios (alta, edición y desactivación de las cuentas municipales, cada una ligada a un municipio; consulta, edición y desactivación de ciudadanos).
 
+Seguimiento de cada reporte:
+
+- **Fotos de evidencia:** el vecino sube hasta 3 fotos al reportar (antes) y el municipio tiene que subir al menos una al marcarlo como resuelto (después).
+- **Avisos:** una campana en la barra avisa al vecino cada cambio de su reporte, al municipio cuando le reabren o le asignan uno, y al SuperAdmin cuando un municipio pide un cambio.
+- **Reasignación:** si un municipio dice que un reporte no le corresponde, el SuperAdmin lo pasa a otro municipio (o deja la solicitud sin efecto). Queda en el historial.
+- **Calificación:** al resolverse, el vecino responde "¿Quedó bien?". Si dice que no, el reporte vuelve a Pendiente y el municipio recibe su comentario.
+
 Cuando un ciudadano reporta una falla, el backend ubica sus coordenadas dentro de los límites oficiales de los municipios y asigna el reporte al municipio que corresponde.
 
 ```
@@ -146,6 +153,17 @@ Todas las rutas, salvo `/api/auth/**`, requieren `Authorization: Bearer <token>`
 | GET | `/api/reportes/mios` | CIUDADANO | Reportes del usuario |
 | GET | `/api/reportes/{id}/historial` | ambos | Historial de estados |
 | POST | `/api/reportes/{id}/votos` | CIUDADANO | Votar |
+| POST | `/api/reportes/{id}/calificacion` | CIUDADANO (autor) | Body `{ "quedoBien": false, "comentario": "..." }`. Si es `false` (comentario obligatorio) el reporte se reabre |
+| GET | `/api/reportes/{id}/fotos` | todos | Fotos del reporte (`ANTES`, `DESPUES`, `DESPUES_ANTERIOR`) sin la imagen |
+| POST | `/api/reportes/{id}/fotos` | CIUDADANO (autor) | Multipart, campo `foto` (JPG, PNG o WebP, máx. 3 por reporte) |
+| POST | `/api/municipio/reportes/{id}/fotos` | MUNICIPIO, SUPERADMIN | Foto del trabajo terminado (obligatoria para resolver) |
+| GET | `/api/fotos/{id}` | todos | La imagen (con los mismos permisos que el reporte) |
+| GET | `/api/notificaciones` | todos | `{ noLeidas, recientes }` |
+| PATCH | `/api/notificaciones/{id}/leida` | todos | Marca un aviso como leído |
+| POST | `/api/notificaciones/leidas` | todos | Marca todos como leídos |
+| POST | `/api/municipio/reportes/{id}/reasignacion` | MUNICIPIO | Body `{ "motivo": "..." }`: el reporte no le corresponde |
+| PATCH | `/api/admin/reportes/{id}/municipio` | SUPERADMIN | Body `{ "municipioId": 19, "comentario": "..." }`: pasa el reporte a otro municipio |
+| DELETE | `/api/admin/reportes/{id}/reasignacion` | SUPERADMIN | Descarta la solicitud: el reporte se queda donde está |
 | DELETE | `/api/reportes/{id}/votos` | CIUDADANO | Quitar voto |
 | GET | `/api/municipio/reportes?municipio=&tipo=&estado=&desde=&hasta=&q=&orden=&page=&size=` | MUNICIPIO, SUPERADMIN | Tabla paginada (`orden` = `votos` o `fecha`). `municipio` solo lo usa el SuperAdmin |
 | PATCH | `/api/municipio/reportes/{id}/estado` | MUNICIPIO, SUPERADMIN | Body `{ "estadoNuevo": "EN_PROCESO", "comentario": "..." }` |
@@ -181,6 +199,10 @@ Los errores siempre responden con JSON:
 - **Límites oficiales:** `backend/src/main/resources/geo/` tiene los 36 municipios del Marco Geoestadístico de INEGI (versión 2023 publicada por CONABIO), con la clave `CVEGEO` (ej. 17007 = Cuernavaca). `municipios-morelos.geojson` es el detalle completo para ubicar puntos y `municipios-morelos-mapa.geojson` una versión simplificada para dibujar el mapa.
 - **Una cuenta por municipio:** el SuperAdmin no puede crear una segunda cuenta para un municipio que ya tiene una (se edita la existente).
 - **Bases que ya tenían datos:** al arrancar, `config/InicializadorMunicipios.java` crea los 36 municipios, asigna el municipio a los reportes viejos con sus coordenadas y liga la cuenta del municipio que ya existía a Cuernavaca. Otra cuenta del municipio sin municipio no puede entrar al panel hasta que el SuperAdmin le asigne uno.
+- **Fotos en la base de datos:** se guardan como `LONGBLOB` en `fotos_reporte` para que no se pierdan al volver a desplegar los contenedores (no hace falta un volumen). El navegador las reduce a máx. 1280 px en JPEG antes de subirlas (de varios MB a unos cientos de KB), así cada subida queda debajo del límite de 1 MB del nginx compartido de la EC2.
+- **Resolver pide evidencia:** sin al menos una foto del "después", el backend no deja marcar un reporte como resuelto. Si el vecino lo reabre, esas fotos pasan a `DESPUES_ANTERIOR` y el municipio tiene que subir nuevas para volver a resolverlo.
+- **Historial con tipos:** cada movimiento tiene un `tipo` (`CAMBIO_ESTADO`, `REASIGNACION`, `REAPERTURA`, `CALIFICACION`). Los movimientos viejos sin tipo se leen como `CAMBIO_ESTADO`.
+- **Avisos por consulta periódica:** la campana pide los avisos cada 45 s y al volver a la pestaña (no se usan WebSockets para mantener el despliegue simple).
 - **Vecinos semilla:** además de los 2 ciudadanos de prueba hay 6 vecinos semilla para que los reportes tengan votos reales (cada voto existe en la tabla `votos`).
 - **Filtros del mapa del ciudadano:** se cargan todos los reportes una vez y se filtran en el navegador para que respondan al instante. El endpoint `GET /api/reportes` sí acepta `tipo` y `estado`.
 - **Dirección:** si Nominatim no responde, el reporte se guarda con "Dirección no disponible" y sus coordenadas.
