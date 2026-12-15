@@ -97,7 +97,10 @@ export default function MisReportes() {
                             <Link to={`/mis-reportes/${r.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
                               {r.direccion}
                             </Link>
-                            <p className="mt-0.5 line-clamp-1 text-xs text-madera">{r.descripcion}</p>
+                            <p className="mt-0.5 line-clamp-1 text-xs text-madera">
+                              {r.municipioNombre && <span className="font-semibold">{r.municipioNombre} · </span>}
+                              {r.descripcion}
+                            </p>
                           </td>
                           <td className="px-4 py-3 align-top"><EstadoBadge estado={r.estado} /></td>
                           <td className="whitespace-nowrap px-4 py-3 align-top text-madera">{formatearFecha(r.fechaCreacion)}</td>

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Marker, useMap } from 'react-leaflet'
-import { LoaderCircle, LocateFixed, MapPin, ThumbsUp } from 'lucide-react'
+import { Marker } from 'react-leaflet'
+import { ArrowLeft, LoaderCircle, LocateFixed, MapPin, ThumbsUp } from 'lucide-react'
 import toast from 'react-hot-toast'
 import MapaReportes from '../../components/MapaReportes'
+import CapaMunicipios, { Enfocar } from '../../components/CapaMunicipios'
+import useLimites from '../../hooks/useLimites'
 import Modal from '../../components/Modal'
 import { EstadoBadge, TipoBadge } from '../../components/Insignias'
-import { reportesApi } from '../../api/servicios'
+import { municipiosApi, reportesApi } from '../../api/servicios'
 import { MAX_DESCRIPCION } from '../../utils/constantes'
 import { useTipos } from '../../context/TiposContext'
 import { svgIcono } from '../../utils/tipos'
@@ -15,20 +17,18 @@ import { obtenerDireccion } from '../../utils/nominatim'
 import { mensajeError } from '../../utils/errores'
 import { textoVotos } from '../../utils/formato'
 
-// Mueve el mapa cuando cambia la posición elegida con "Usar mi ubicación"
-function Volar({ destino }) {
-  const map = useMap()
-  useEffect(() => {
-    if (destino) map.flyTo(destino, Math.max(map.getZoom(), 17), { duration: 0.8 })
-  }, [destino, map])
-  return null
-}
-
 export default function NuevoReporte() {
   const { activos, info } = useTipos()
   const navigate = useNavigate()
+  const { limites, error: errorLimites } = useLimites()
+  // Municipio que el ciudadano eligió en el mapa (para acercarse)
+  const [municipio, setMunicipio] = useState(null)
+  // Municipio al que el backend asigna el punto marcado (límites oficiales)
+  const [municipioPunto, setMunicipioPunto] = useState(null)
+  const [ubicandoPunto, setUbicandoPunto] = useState(false)
+  const [objetivo, setObjetivo] = useState(null)
   const [posicion, setPosicion] = useState(null)
-  const [destino, setDestino] = useState(null)
+  const [porGps, setPorGps] = useState(false)
   const [direccion, setDireccion] = useState('')
   const [buscandoDireccion, setBuscandoDireccion] = useState(false)
   const [localizando, setLocalizando] = useState(false)
@@ -40,6 +40,34 @@ export default function NuevoReporte() {
   const [cercanos, setCercanos] = useState(null)
   const [votandoId, setVotandoId] = useState(null)
   const peticionActual = useRef(0)
+  const peticionMunicipio = useRef(0)
+
+  // Al cargar los límites se muestra todo el estado de Morelos
+  useEffect(() => {
+    if (limites) setObjetivo({ bounds: limites.estado })
+  }, [limites])
+
+  // Cada vez que se mueve el pin se pregunta al backend a qué municipio pertenece
+  useEffect(() => {
+    if (!posicion) return
+    const id = ++peticionMunicipio.current
+    setUbicandoPunto(true)
+    municipiosApi
+      .ubicar(posicion.lat, posicion.lng)
+      .then((m) => {
+        if (id !== peticionMunicipio.current) return
+        setMunicipioPunto(m)
+        setMunicipio((actual) => (actual?.id === m.id ? actual : m))
+      })
+      .catch(() => {
+        if (id !== peticionMunicipio.current) return
+        setMunicipioPunto(null)
+        setErrores((e) => ({ ...e, posicion: 'Ese punto está fuera de Morelos. Marca un lugar dentro del estado.' }))
+      })
+      .finally(() => {
+        if (id === peticionMunicipio.current) setUbicandoPunto(false)
+      })
+  }, [posicion])
 
   // Reportes abiertos para dar contexto en el mapa
   useEffect(() => {
@@ -67,9 +95,35 @@ export default function NuevoReporte() {
     return () => clearTimeout(t)
   }, [posicion])
 
-  const elegirPunto = (latlng) => {
+  const elegirPunto = (latlng, gps = false) => {
     setPosicion({ lat: latlng.lat, lng: latlng.lng })
+    setPorGps(gps)
     setErrores((e) => ({ ...e, posicion: undefined }))
+  }
+
+  // Elegir un municipio acerca el mapa a sus límites
+  const elegirMunicipio = (m) => {
+    setMunicipio(m)
+    // Si el pin estaba en otro municipio, se quita para marcarlo de nuevo
+    if (municipioPunto && municipioPunto.id !== m.id) {
+      setPosicion(null)
+      setMunicipioPunto(null)
+    }
+    if (limites?.bounds[m.id]) setObjetivo({ bounds: limites.bounds[m.id] })
+    setErrores((e) => ({ ...e, posicion: undefined }))
+  }
+
+  // Primer clic: elige el municipio y se acerca. Ya dentro del municipio: coloca el pin.
+  const clicEnMunicipio = (m, latlng) => {
+    if (municipio?.id === m.id) elegirPunto(latlng)
+    else elegirMunicipio(m)
+  }
+
+  const verTodoElEstado = () => {
+    setMunicipio(null)
+    setPosicion(null)
+    setMunicipioPunto(null)
+    if (limites) setObjetivo({ bounds: limites.estado })
   }
 
   const usarMiUbicacion = () => {
@@ -85,8 +139,8 @@ export default function NuevoReporte() {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         const p = { lat: coords.latitude, lng: coords.longitude }
-        elegirPunto(p)
-        setDestino([p.lat, p.lng])
+        elegirPunto(p, true)
+        setObjetivo({ punto: [p.lat, p.lng], zoom: 17 })
         setLocalizando(false)
       },
       (err) => {
@@ -103,7 +157,9 @@ export default function NuevoReporte() {
 
   const validar = () => {
     const e = {}
-    if (!posicion) e.posicion = 'Marca la ubicación en el mapa'
+    if (!posicion) e.posicion = municipio ? `Haz clic en el mapa donde está la falla en ${municipio.nombre}` : 'Elige tu municipio y marca la ubicación en el mapa'
+    else if (ubicandoPunto) e.posicion = 'Espera un momento, estamos ubicando el municipio'
+    else if (!municipioPunto) e.posicion = 'Ese punto está fuera de Morelos. Marca un lugar dentro del estado.'
     if (!tipo) e.tipo = 'Elige el tipo de falla'
     if (!descripcion.trim()) e.descripcion = 'Describe la falla'
     else if (descripcion.length > MAX_DESCRIPCION) e.descripcion = `Máximo ${MAX_DESCRIPCION} caracteres`
@@ -176,22 +232,61 @@ export default function NuevoReporte() {
             {localizando ? <LoaderCircle size={16} className="animate-spin" /> : <LocateFixed size={16} />}
             Usar mi ubicación
           </button>
+
+          <div className="mt-3">
+            <label htmlFor="municipio" className="mb-1 block text-xs text-madera">O elige tu municipio</label>
+            <select
+              id="municipio"
+              className="campo"
+              value={municipio?.id ?? ''}
+              disabled={!limites}
+              onChange={(e) => {
+                const m = limites.municipios.find((x) => String(x.id) === e.target.value)
+                if (m) elegirMunicipio(m)
+                else verTodoElEstado()
+              }}
+            >
+              <option value="">{limites ? 'Los 36 municipios de Morelos' : 'Cargando municipios…'}</option>
+              {limites?.municipios.map((m) => (
+                <option key={m.id} value={m.id}>{m.nombre}</option>
+              ))}
+            </select>
+            {errorLimites && <p className="mt-1 text-xs text-rojo">No se pudo cargar el mapa de municipios. Recarga la página.</p>}
+          </div>
+
           <div
-            className={`mt-2 flex min-h-[44px] items-start gap-2 rounded-lg px-3 py-2.5 text-sm ${
+            className={`mt-3 flex min-h-[44px] items-start gap-2 rounded-lg px-3 py-2.5 text-sm ${
               errores.posicion ? 'bg-rojo/10 text-rojo-oscuro' : 'bg-fondo text-madera'
             }`}
           >
             <MapPin size={15} className="mt-0.5 shrink-0" />
-            {!posicion && (errores.posicion || 'O haz clic en el mapa para colocar el pin.')}
-            {posicion && buscandoDireccion && <span>Buscando dirección…</span>}
-            {posicion && !buscandoDireccion && (
-              <span className="text-tinta">{direccion || 'No se encontró la dirección; se guardarán las coordenadas.'}</span>
+            {!posicion && (errores.posicion || (municipio ? `Haz clic en el mapa donde está la falla en ${municipio.nombre}.` : 'Haz clic en tu municipio en el mapa para acercarte.'))}
+            {posicion && errores.posicion && <span>{errores.posicion}</span>}
+            {posicion && !errores.posicion && (
+              <span className="min-w-0">
+                {municipioPunto && (
+                  <span className="block font-semibold text-tinta">
+                    {porGps ? 'Estás en ' : 'Municipio: '}
+                    {municipioPunto.nombre}
+                  </span>
+                )}
+                {ubicandoPunto && !municipioPunto && <span className="block">Ubicando el municipio…</span>}
+                <span className="block">
+                  {buscandoDireccion ? 'Buscando dirección…' : direccion || 'No se encontró la dirección; se guardarán las coordenadas.'}
+                </span>
+              </span>
             )}
           </div>
           {posicion && (
             <p className="numero mt-1 text-xs text-madera">
-              {posicion.lat.toFixed(5)}, {posicion.lng.toFixed(5)} · puedes arrastrar el pin
+              {posicion.lat.toFixed(5)}, {posicion.lng.toFixed(5)} ·{' '}
+              {porGps ? 'si la falla no está justo aquí, arrastra el pin' : 'puedes arrastrar el pin'}
             </p>
+          )}
+          {municipio && (
+            <button type="button" onClick={verTodoElEstado} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-azul hover:underline">
+              <ArrowLeft size={13} /> Ver todo el estado
+            </button>
           )}
         </section>
 
@@ -256,10 +351,15 @@ export default function NuevoReporte() {
         </button>
       </form>
 
-      {/* Mapa */}
-      <div className="relative h-72 shrink-0 md:h-auto md:flex-1">
-        <MapaReportes reportes={tipo ? existentes.filter((r) => r.tipo === tipo) : existentes} onClickMapa={elegirPunto}>
-          <Volar destino={destino} />
+      {/* Mapa: Morelos dividido en sus 36 municipios */}
+      <div className="relative h-80 shrink-0 md:h-auto md:flex-1">
+        <MapaReportes
+          reportes={municipio ? (tipo ? existentes.filter((r) => r.tipo === tipo) : existentes).filter((r) => r.municipioId === municipio.id) : []}
+          zoom={9}
+          onClickMapa={() => toast.error('Ese lugar está fuera de Morelos. Elige uno de sus municipios.')}
+        >
+          {limites && <CapaMunicipios geojson={limites.geojson} seleccionado={municipio?.id ?? null} onSeleccionar={clicEnMunicipio} />}
+          <Enfocar objetivo={objetivo} />
           {posicion && (
             <Marker
               position={[posicion.lat, posicion.lng]}
@@ -271,8 +371,12 @@ export default function NuevoReporte() {
           )}
         </MapaReportes>
         {!posicion && (
-          <div className="pointer-events-none absolute left-1/2 top-4 z-[1000] -translate-x-1/2 rounded-lg bg-tinta px-3 py-2 text-xs font-medium text-white shadow">
-            Haz clic en el mapa donde está la falla
+          <div className="pointer-events-none absolute left-1/2 top-4 z-[1000] max-w-[90%] -translate-x-1/2 rounded-lg bg-tinta px-3 py-2 text-center text-xs font-medium text-white shadow">
+            {!limites
+              ? 'Cargando los municipios de Morelos…'
+              : municipio
+                ? `Haz clic donde está la falla en ${municipio.nombre}`
+                : 'Elige tu municipio en el mapa'}
           </div>
         )}
       </div>

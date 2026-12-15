@@ -64,6 +64,9 @@ export default function MiReporteDetalle() {
           <span className="numero text-xs text-madera">Reporte #{reporte.id}</span>
         </div>
         <h1 className="mt-2 text-2xl font-bold">{reporte.direccion}</h1>
+        {reporte.municipioNombre && (
+          <p className="mt-1 text-sm text-madera">Lo atiende el municipio de {reporte.municipioNombre}</p>
+        )}
 
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
           <section className="panel overflow-hidden lg:col-span-3">

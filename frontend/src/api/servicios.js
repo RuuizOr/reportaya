@@ -23,7 +23,14 @@ export const reportesApi = {
 export const municipioApi = {
   reportes: (filtros) => api.get('/municipio/reportes', { params: limpiar(filtros) }).then((r) => r.data),
   cambiarEstado: (id, datos) => api.patch(`/municipio/reportes/${id}/estado`, datos).then((r) => r.data),
-  estadisticas: () => api.get('/municipio/estadisticas').then((r) => r.data),
+  // municipio: solo lo toma en cuenta el SuperAdmin; una cuenta del municipio siempre ve el suyo
+  estadisticas: (municipio) => api.get('/municipio/estadisticas', { params: limpiar({ municipio }) }).then((r) => r.data),
+}
+
+export const municipiosApi = {
+  listar: () => api.get('/municipios').then((r) => r.data),
+  limites: () => api.get('/municipios/limites').then((r) => r.data),
+  ubicar: (lat, lng) => api.get('/municipios/ubicar', { params: { lat, lng } }).then((r) => r.data),
 }
 
 export const tiposApi = {
@@ -40,4 +47,5 @@ export const adminApi = {
   crearUsuario: (datos) => api.post('/admin/usuarios', datos).then((r) => r.data),
   editarUsuario: (id, datos) => api.put(`/admin/usuarios/${id}`, datos).then((r) => r.data),
   activarUsuario: (id, activo) => api.patch(`/admin/usuarios/${id}/activo`, { activo }).then((r) => r.data),
+  municipios: () => api.get('/admin/municipios').then((r) => r.data),
 }
