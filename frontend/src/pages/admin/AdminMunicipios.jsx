@@ -48,7 +48,10 @@ export default function AdminMunicipios() {
   return (
     <div className="overflow-y-auto">
       <div className="mx-auto w-full max-w-7xl px-4 py-8">
-        <h1 className="text-2xl font-bold">Municipios de Morelos</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="text-2xl font-bold">Municipios de Morelos</h1>
+          <Link to="/transparencia" className="text-sm font-semibold text-azul hover:underline">Ver la página pública</Link>
+        </div>
         <p className="mt-1 text-sm text-madera">
           Cada reporte llega a la cuenta del municipio donde está la falla. Desde aquí ves los 36 y a quién le toca cada uno.
         </p>
@@ -74,7 +77,7 @@ export default function AdminMunicipios() {
               <span className="numero text-sm text-madera">{totalPendientes} en total</span>
             </div>
             <div className="h-80 lg:h-[460px]">
-              <MapContainer center={CENTRO_MAPA} zoom={9} className="h-full w-full" scrollWheelZoom={false} zoomControl={false}>
+              <MapContainer center={CENTRO_MAPA} zoom={9} zoomSnap={0.25} className="h-full w-full" scrollWheelZoom={false} zoomControl={false}>
                 <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} opacity={0.5} />
                 {limites && (
                   <CapaMunicipios

@@ -4,6 +4,11 @@ import api from './client'
 const limpiar = (params = {}) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined))
 
+// Página pública de transparencia (no necesita sesión)
+export const publicoApi = {
+  transparencia: () => api.get('/publico/transparencia').then((r) => r.data),
+}
+
 export const authApi = {
   login: (datos) => api.post('/auth/login', datos).then((r) => r.data),
   registro: (datos) => api.post('/auth/registro', datos).then((r) => r.data),

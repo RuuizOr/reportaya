@@ -5,6 +5,7 @@ import Layout from './components/Layout'
 import Login from './pages/Login'
 import Registro from './pages/Registro'
 import NoEncontrado from './pages/NoEncontrado'
+import Transparencia from './pages/Transparencia'
 import Mapa from './pages/ciudadano/Mapa'
 import NuevoReporte from './pages/ciudadano/NuevoReporte'
 import MisReportes from './pages/ciudadano/MisReportes'
@@ -30,6 +31,7 @@ export default function App() {
       {/* Públicas */}
       <Route path="/login" element={<Login />} />
       <Route path="/registro" element={<Registro />} />
+      <Route path="/transparencia" element={<Transparencia />} />
 
       {/* Ciudadano */}
       <Route element={<ProtectedRoute rol="CIUDADANO" />}>

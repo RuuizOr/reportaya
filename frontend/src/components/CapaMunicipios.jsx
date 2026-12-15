@@ -24,7 +24,14 @@ export default function CapaMunicipios({ geojson, seleccionado = null, onSelecci
         return { color: '#161925', weight: 1, opacity: 0.35, fill: false, interactive: false }
       }
       if (colorear) {
-        return { color: '#161925', weight: 0.8, opacity: 0.5, fillColor: colorear(feature.properties), fillOpacity: 0.85 }
+        const elegido = id === seleccionado
+        return {
+          color: '#161925',
+          weight: elegido ? 3 : 0.8,
+          opacity: elegido ? 1 : 0.5,
+          fillColor: colorear(feature.properties),
+          fillOpacity: 0.85,
+        }
       }
       if (seleccionado == null) {
         return { color: '#161925', weight: 1, opacity: 0.55, fillColor: color, fillOpacity: 0.18 }

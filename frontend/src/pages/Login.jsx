@@ -141,6 +141,10 @@ export default function Login() {
             ¿No tienes cuenta?{' '}
             <Link to="/registro" className="font-semibold text-azul hover:underline">Regístrate como vecino</Link>
           </p>
+          <p className="mt-2 text-sm text-madera">
+            ¿Quieres saber cómo va tu municipio?{' '}
+            <Link to="/transparencia" className="font-semibold text-azul hover:underline">Consulta los datos públicos</Link>
+          </p>
         </div>
       </div>
       <CuentasPrueba
