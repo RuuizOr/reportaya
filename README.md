@@ -15,6 +15,8 @@ Seguimiento de cada reporte:
 - **Reasignación:** si un municipio dice que un reporte no le corresponde, el SuperAdmin lo pasa a otro municipio (o deja la solicitud sin efecto). Queda en el historial.
 - **Calificación:** al resolverse, el vecino responde "¿Quedó bien?". Si dice que no, el reporte vuelve a Pendiente y el municipio recibe su comentario.
 
+**Página pública de transparencia** (`/transparencia`, sin iniciar sesión): mapa de Morelos coloreado por avance, reportes o pendientes; detalle por municipio, tabla ordenable de los 36, qué tipos de falla se reportan, tiempo promedio de resolución y últimos arreglos. Solo muestra totales: nunca quién reportó, direcciones ni coordenadas.
+
 Cuando un ciudadano reporta una falla, el backend ubica sus coordenadas dentro de los límites oficiales de los municipios y asigna el reporte al municipio que corresponde.
 
 ```
@@ -169,8 +171,9 @@ Todas las rutas, salvo `/api/auth/**`, requieren `Authorization: Bearer <token>`
 | PATCH | `/api/municipio/reportes/{id}/estado` | MUNICIPIO, SUPERADMIN | Body `{ "estadoNuevo": "EN_PROCESO", "comentario": "..." }` |
 | GET | `/api/municipio/estadisticas?municipio=` | MUNICIPIO, SUPERADMIN | Contadores del dashboard del municipio |
 | GET | `/api/municipios` | todos | Los 36 municipios (`id`, `clave` INEGI, `nombre`) |
-| GET | `/api/municipios/limites` | todos | GeoJSON simplificado de los 36 municipios para el mapa |
+| GET | `/api/municipios/limites` | público | GeoJSON simplificado de los 36 municipios para el mapa |
 | GET | `/api/municipios/ubicar?lat=&lng=` | todos | Municipio que contiene el punto (404 si está fuera de Morelos) |
+| GET | `/api/publico/transparencia` | público | Totales por estado, municipio y tipo, tiempo promedio de resolución y últimos arreglos (sin datos personales) |
 | GET | `/api/admin/municipios` | SUPERADMIN | Los 36 municipios con su cuenta y sus reportes por estado |
 | GET | `/api/tipos` | todos | Catálogo de tipos (activos e inactivos) |
 | GET | `/api/admin/tipos` | SUPERADMIN | Tipos con su total de reportes |
